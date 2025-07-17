@@ -2,39 +2,73 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Versea AI Design System - Spiritual Learning Experience 
 All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Base colors - Clean and serene */
+    --background: 35 100% 98%;
+    --foreground: 240 15% 15%;
 
+    /* Card backgrounds with subtle warmth */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 15% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 240 15% 15%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Primary - Deep spiritual purple */
+    --primary: 260 70% 45%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Secondary - Warm gold for achievements */
+    --secondary: 45 85% 88%;
+    --secondary-foreground: 30 25% 25%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    /* Muted - Gentle background tones */
+    --muted: 35 50% 95%;
+    --muted-foreground: 240 15% 45%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Accent - Heavenly blue */
+    --accent: 210 100% 90%;
+    --accent-foreground: 210 80% 25%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 35 30% 90%;
+    --input: 35 30% 90%;
+    --ring: 260 70% 45%;
+
+    /* Custom spiritual theme colors */
+    --gold: 45 100% 60%;
+    --gold-foreground: 30 25% 25%;
+    
+    --heavenly: 210 100% 85%;
+    --heavenly-foreground: 210 80% 25%;
+    
+    --wisdom: 260 60% 35%;
+    --wisdom-foreground: 0 0% 100%;
+    
+    --peace: 200 50% 80%;
+    --peace-foreground: 200 80% 25%;
+    
+    --light: 55 100% 95%;
+    --light-foreground: 30 25% 25%;
+
+    /* Gradients for spiritual atmosphere */
+    --gradient-divine: linear-gradient(135deg, hsl(260 70% 45%), hsl(280 60% 60%));
+    --gradient-golden: linear-gradient(135deg, hsl(45 100% 60%), hsl(35 90% 70%));
+    --gradient-peaceful: linear-gradient(135deg, hsl(210 100% 85%), hsl(200 80% 90%));
+    --gradient-background: linear-gradient(180deg, hsl(35 100% 98%), hsl(35 50% 95%));
+
+    /* Shadows with spiritual glow */
+    --shadow-divine: 0 10px 30px -5px hsl(260 70% 45% / 0.3);
+    --shadow-golden: 0 8px 25px -5px hsl(45 100% 60% / 0.4);
+    --shadow-peaceful: 0 6px 20px -3px hsl(210 100% 85% / 0.3);
+    --shadow-gentle: 0 4px 15px -3px hsl(240 15% 15% / 0.1);
 
     --radius: 0.5rem;
 

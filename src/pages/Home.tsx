@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { VoyageProgress } from "@/components/VoyageProgress";
+import { LessonCard } from "@/components/LessonCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Heart, Settings, User, Sparkles } from "lucide-react";
+import doveLogoUrl from "@/assets/dove-logo.png";
+
+const mockLessons = [
+  {
+    id: "1",
+    title: "John 1:1",
+    description: "In the beginning was the Word...",
+    type: "memorize" as const,
+    isCompleted: true,
+    isLocked: false,
+    progress: 100,
+    xpReward: 50
+  },
+  {
+    id: "2", 
+    title: "Psalm 23:1",
+    description: "The Lord is my shepherd...",
+    type: "recite" as const,
+    isCompleted: false,
+    isLocked: false,
+    progress: 65,
+    xpReward: 40
+  },
+  {
+    id: "3",
+    title: "Romans 8:28",
+    description: "And we know that in all things...",
+    type: "comprehend" as const,
+    isCompleted: false,
+    isLocked: false,
+    progress: 0,
+    xpReward: 45
+  },
+  {
+    id: "4",
+    title: "Philippians 4:13",
+    description: "I can do all things through Christ...",
+    type: "memorize" as const,
+    isCompleted: false,
+    isLocked: true,
+    progress: 0,
+    xpReward: 55
+  }
+];
+
+export default function Home() {
+  const [userStats] = useState({
+    currentLevel: 3,
+    xp: 1250,
+    xpToNext: 500,
+    streak: 7,
+    totalLessons: 25,
+    completedLessons: 8
+  });
+
+  const handleLessonStart = (lessonId: string) => {
+    console.log(`Starting lesson: ${lessonId}`);
+    // Navigate to lesson
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-background">
+      {/* Header */}
+      <div className="bg-card shadow-gentle border-b">
+        <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src={doveLogoUrl} alt="Versea AI" className="w-8 h-8" />
+            <div>
+              <h1 className="text-xl font-bold text-foreground">Versea AI</h1>
+              <p className="text-xs text-muted-foreground">Your Scripture Journey</p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm">
+              <Heart className="h-5 w-5 text-red-500" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Settings className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <User className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+        {/* Welcome Message */}
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <Sparkles className="h-5 w-5 text-gold" />
+            <Badge variant="secondary" className="bg-gold text-gold-foreground">
+              Welcome back, faithful student!
+            </Badge>
+            <Sparkles className="h-5 w-5 text-gold" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground">Continue Your Journey</h2>
+          <p className="text-muted-foreground">
+            "Study to show yourself approved unto God" - 2 Timothy 2:15
+          </p>
+        </div>
+
+        {/* Progress Overview */}
+        <VoyageProgress
+          currentLevel={userStats.currentLevel}
+          xp={userStats.xp}
+          xpToNext={userStats.xpToNext}
+          streak={userStats.streak}
+          totalLessons={userStats.totalLessons}
+          completedLessons={userStats.completedLessons}
+        />
+
+        {/* Daily Challenge */}
+        <div className="bg-gradient-peaceful rounded-xl p-4 shadow-peaceful text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Sparkles className="h-4 w-4 text-peace-foreground" />
+            <span className="text-sm font-medium text-peace-foreground">Today's Challenge</span>
+          </div>
+          <p className="text-peace-foreground font-medium mb-3">
+            Recite 3 verses perfectly to earn bonus XP!
+          </p>
+          <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
+            Progress: 1/3 verses
+          </Badge>
+        </div>
+
+        {/* Lesson Path */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-foreground">Your Path</h3>
+            <Button variant="ghost" size="sm">
+              View All
+            </Button>
+          </div>
+          
+          <div className="space-y-4">
+            {mockLessons.map((lesson) => (
+              <LessonCard
+                key={lesson.id}
+                {...lesson}
+                onStart={() => handleLessonStart(lesson.id)}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 gap-4 pt-4">
+          <Button variant="wisdom" className="h-16 flex flex-col">
+            <span className="font-medium">Random Verse</span>
+            <span className="text-xs opacity-80">Practice surprise</span>
+          </Button>
+          <Button variant="golden" className="h-16 flex flex-col">
+            <span className="font-medium">Review Mode</span>
+            <span className="text-xs opacity-80">Strengthen memory</span>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

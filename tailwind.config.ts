@@ -61,7 +61,40 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				/* Versea AI spiritual theme colors */
+				gold: {
+					DEFAULT: 'hsl(var(--gold))',
+					foreground: 'hsl(var(--gold-foreground))'
+				},
+				heavenly: {
+					DEFAULT: 'hsl(var(--heavenly))',
+					foreground: 'hsl(var(--heavenly-foreground))'
+				},
+				wisdom: {
+					DEFAULT: 'hsl(var(--wisdom))',
+					foreground: 'hsl(var(--wisdom-foreground))'
+				},
+				peace: {
+					DEFAULT: 'hsl(var(--peace))',
+					foreground: 'hsl(var(--peace-foreground))'
+				},
+				light: {
+					DEFAULT: 'hsl(var(--light))',
+					foreground: 'hsl(var(--light-foreground))'
 				}
+			},
+			backgroundImage: {
+				'gradient-divine': 'var(--gradient-divine)',
+				'gradient-golden': 'var(--gradient-golden)',
+				'gradient-peaceful': 'var(--gradient-peaceful)',
+				'gradient-background': 'var(--gradient-background)'
+			},
+			boxShadow: {
+				'divine': 'var(--shadow-divine)',
+				'golden': 'var(--shadow-golden)',
+				'peaceful': 'var(--shadow-peaceful)',
+				'gentle': 'var(--shadow-gentle)'
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

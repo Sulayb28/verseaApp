@@ -18,6 +18,10 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        divine: "bg-gradient-divine text-white hover:opacity-90 shadow-divine",
+        golden: "bg-gradient-golden text-gold-foreground hover:opacity-90 shadow-golden",
+        peaceful: "bg-gradient-peaceful text-peace-foreground hover:opacity-90 shadow-peaceful",
+        wisdom: "bg-wisdom text-wisdom-foreground hover:bg-wisdom/90",
       },
       size: {
         default: "h-10 px-4 py-2",
