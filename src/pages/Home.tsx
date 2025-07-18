@@ -5,52 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { userProgressService } from "@/services/userProgressService";
+import { religiousContentService } from "@/services/religiousContentService";
 import { Heart, Settings, User, Sparkles, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import doveLogoUrl from "@/assets/dove-logo.png";
 
-const mockLessons = [
-  {
-    id: "1",
-    title: "John 1:1",
-    description: "In the beginning was the Word...",
-    type: "memorize" as const,
-    isCompleted: true,
-    isLocked: false,
-    progress: 100,
-    xpReward: 50
-  },
-  {
-    id: "2", 
-    title: "Psalm 23:1",
-    description: "The Lord is my shepherd...",
-    type: "recite" as const,
-    isCompleted: false,
-    isLocked: false,
-    progress: 65,
-    xpReward: 40
-  },
-  {
-    id: "3",
-    title: "Romans 8:28",
-    description: "And we know that in all things...",
-    type: "comprehend" as const,
-    isCompleted: false,
-    isLocked: false,
-    progress: 0,
-    xpReward: 45
-  },
-  {
-    id: "4",
-    title: "Philippians 4:13",
-    description: "I can do all things through Christ...",
-    type: "memorize" as const,
-    isCompleted: false,
-    isLocked: true,
-    progress: 0,
-    xpReward: 55
-  }
-];
+interface LessonContent {
+  id: string;
+  title: string;
+  description: string;
+  type: 'memorize' | 'recite' | 'comprehend';
+  isCompleted: boolean;
+  isLocked: boolean;
+  progress: number;
+  xpReward: number;
+}
 
 export default function Home() {
   const navigate = useNavigate();
@@ -65,6 +34,9 @@ export default function Home() {
     completedToday: 0
   });
   const [loadingStats, setLoadingStats] = useState(true);
+  const [lessons, setLessons] = useState<LessonContent[]>([]);
+  const [userReligiousText, setUserReligiousText] = useState<'bible' | 'quran' | 'torah'>('bible');
+  const [welcomeQuote, setWelcomeQuote] = useState('');
 
   useEffect(() => {
     if (!loading && !user) {
@@ -79,6 +51,18 @@ export default function Home() {
     
     setLoadingStats(true);
     try {
+      // Get user's religious preference and content
+      const religiousText = await religiousContentService.getUserReligiousPreference(user.id);
+      setUserReligiousText(religiousText || 'bible');
+      
+      // Set welcome quote based on religious text
+      const quote = religiousContentService.getWelcomeQuote(religiousText || 'bible');
+      setWelcomeQuote(quote);
+      
+      // Get lessons for user's religious preference
+      const userLessons = await religiousContentService.getLessonsForUser(user.id);
+      setLessons(userLessons);
+      
       // Update daily login and get streak info
       const { streakCount } = await userProgressService.updateDailyLogin(user.id);
       
@@ -128,7 +112,7 @@ export default function Home() {
   }
 
   const handleLessonStart = (lessonId: string) => {
-    const lesson = mockLessons.find(l => l.id === lessonId);
+    const lesson = lessons.find(l => l.id === lessonId);
     if (lesson) {
       // Determine lesson type based on the lesson description
       let lessonType = 'memorize';
@@ -179,7 +163,7 @@ export default function Home() {
           </div>
           <h2 className="text-2xl font-bold text-foreground">Continue Your Journey</h2>
           <p className="text-muted-foreground">
-            "Study to show yourself approved unto God" - 2 Timothy 2:15
+            {welcomeQuote || '"Study to show yourself approved unto God" - 2 Timothy 2:15'}
           </p>
         </div>
 
@@ -217,7 +201,7 @@ export default function Home() {
           </div>
           
           <div className="space-y-4">
-            {mockLessons.map((lesson) => (
+            {lessons.map((lesson) => (
               <LessonCard
                 key={lesson.id}
                 {...lesson}
