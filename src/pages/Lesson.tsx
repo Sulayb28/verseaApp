@@ -10,10 +10,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { scriptureApi, VerseData } from "@/services/scriptureApi";
 import { userProgressService } from "@/services/userProgressService";
 import { useAuth } from "@/hooks/useAuth";
+import { useTextToSpeech } from "@/hooks/useTextToSpeech";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Lesson() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
+  const { speak, isLoading: isPlayingAudio, isPlaying } = useTextToSpeech();
   const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState<"scripture" | "practice" | "complete">("scripture");
   const [lessonProgress, setLessonProgress] = useState(0);
@@ -67,9 +71,20 @@ export default function Lesson() {
     setLessonProgress(66);
   };
 
-  const handleListen = () => {
-    // Simulate audio playback
-    setLessonProgress(Math.min(lessonProgress + 10, 90));
+  const handleListen = async () => {
+    if (!verse?.text) return;
+    
+    try {
+      await speak(verse.text);
+      setLessonProgress(Math.min(lessonProgress + 10, 90));
+    } catch (error) {
+      console.error('Text-to-speech error:', error);
+      toast({
+        title: "Audio Error",
+        description: "Failed to play audio. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleVoiceComplete = async (accuracy: number) => {
@@ -208,6 +223,8 @@ export default function Lesson() {
               onPracticeReading={handlePracticeReading}
               onPracticeReciting={handlePracticeReciting}
               onListen={handleListen}
+              isPlayingAudio={isPlaying}
+              isLoadingAudio={isPlayingAudio}
             />
 
             <div className="text-center">

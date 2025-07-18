@@ -9,6 +9,8 @@ interface ScriptureCardProps {
   onPracticeReading: () => void;
   onPracticeReciting: () => void;
   onListen: () => void;
+  isPlayingAudio?: boolean;
+  isLoadingAudio?: boolean;
 }
 
 export function ScriptureCard({
@@ -16,7 +18,9 @@ export function ScriptureCard({
   text,
   onPracticeReading,
   onPracticeReciting,
-  onListen
+  onListen,
+  isPlayingAudio = false,
+  isLoadingAudio = false
 }: ScriptureCardProps) {
   return (
     <Card className="p-6 shadow-gentle">
@@ -54,10 +58,17 @@ export function ScriptureCard({
           variant="outline"
           size="sm"
           onClick={onListen}
+          disabled={isLoadingAudio || isPlayingAudio}
           className="flex flex-col items-center p-4 h-auto"
         >
-          <Volume2 className="h-5 w-5 mb-2" />
-          <span className="text-xs">Listen</span>
+          {isLoadingAudio ? (
+            <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full mb-2" />
+          ) : (
+            <Volume2 className={`h-5 w-5 mb-2 ${isPlayingAudio ? 'text-primary animate-pulse' : ''}`} />
+          )}
+          <span className="text-xs">
+            {isLoadingAudio ? 'Loading...' : isPlayingAudio ? 'Playing...' : 'Listen'}
+          </span>
         </Button>
       </div>
     </Card>
