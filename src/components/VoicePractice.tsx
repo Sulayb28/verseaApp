@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Mic, MicOff, Play, RotateCcw } from "lucide-react";
+import { Mic, MicOff, Play, RotateCcw, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
+import { useTextToSpeech } from "@/hooks/useTextToSpeech";
+import { useToast } from "@/hooks/use-toast";
 
 interface VoicePracticeProps {
   reference: string;
@@ -13,41 +16,58 @@ interface VoicePracticeProps {
 }
 
 export function VoicePractice({ reference, targetText, onComplete }: VoicePracticeProps) {
-  const [isRecording, setIsRecording] = useState(false);
   const [transcribedText, setTranscribedText] = useState("");
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const { isRecording, isProcessing, startRecording, stopRecording, calculateAccuracy } = useSpeechRecognition();
+  const { speak, isPlaying, isLoading: isSpeechLoading } = useTextToSpeech();
+  const { toast } = useToast();
 
-  const handleStartRecording = () => {
-    setIsRecording(true);
-    setTranscribedText("");
-    setAccuracy(null);
-    
-    // Simulate voice recording
-    setTimeout(() => {
-      setIsRecording(false);
-      setIsAnalyzing(true);
-      
-      // Simulate transcription and analysis
-      setTimeout(() => {
-        const simulatedText = "In the beginning was the Word, and the Word was with God, and the Word was God.";
-        const simulatedAccuracy = 92;
-        setTranscribedText(simulatedText);
-        setAccuracy(simulatedAccuracy);
-        setIsAnalyzing(false);
-      }, 2000);
-    }, 3000);
+  const handleStartRecording = async () => {
+    try {
+      setTranscribedText("");
+      setAccuracy(null);
+      await startRecording();
+    } catch (error) {
+      toast({
+        title: "Recording Error",
+        description: error instanceof Error ? error.message : "Failed to start recording",
+        variant: "destructive"
+      });
+    }
   };
 
-  const handleStopRecording = () => {
-    setIsRecording(false);
-    setIsAnalyzing(true);
+  const handleStopRecording = async () => {
+    try {
+      const result = await stopRecording();
+      setTranscribedText(result.text);
+      
+      // Calculate more accurate score by comparing with target text
+      const calculatedAccuracy = calculateAccuracy(result.text, targetText);
+      setAccuracy(calculatedAccuracy);
+    } catch (error) {
+      toast({
+        title: "Transcription Error", 
+        description: error instanceof Error ? error.message : "Failed to process recording",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handlePlayScripture = async () => {
+    try {
+      await speak(targetText);
+    } catch (error) {
+      toast({
+        title: "Playback Error",
+        description: "Failed to play scripture audio",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleRetry = () => {
     setTranscribedText("");
     setAccuracy(null);
-    setIsAnalyzing(false);
   };
 
   const handleComplete = () => {
@@ -69,9 +89,20 @@ export function VoicePractice({ reference, targetText, onComplete }: VoicePracti
           {reference}
         </Badge>
         <Card className="p-6 bg-light shadow-gentle">
-          <p className="text-lg leading-relaxed text-foreground font-medium">
-            "{targetText}"
-          </p>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-lg leading-relaxed text-foreground font-medium flex-1">
+              "{targetText}"
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handlePlayScripture}
+              disabled={isPlaying || isSpeechLoading}
+              className="ml-4"
+            >
+              <Volume2 className="h-4 w-4" />
+            </Button>
+          </div>
         </Card>
       </div>
 
@@ -87,7 +118,7 @@ export function VoicePractice({ reference, targetText, onComplete }: VoicePracti
               variant="ghost"
               size="lg"
               onClick={isRecording ? handleStopRecording : handleStartRecording}
-              disabled={isAnalyzing}
+              disabled={isProcessing}
               className="w-full h-full rounded-full text-white hover:bg-transparent"
             >
               {isRecording ? (
@@ -101,14 +132,14 @@ export function VoicePractice({ reference, targetText, onComplete }: VoicePracti
           <p className="text-sm text-muted-foreground">
             {isRecording 
               ? "Recording... Speak clearly" 
-              : isAnalyzing 
+              : isProcessing 
                 ? "Analyzing your recitation..." 
                 : "Tap to start recording"
             }
           </p>
         </div>
 
-        {isAnalyzing && (
+        {isProcessing && (
           <div className="space-y-2">
             <Progress value={60} className="h-2" />
             <p className="text-xs text-muted-foreground">Processing audio...</p>
