@@ -77,7 +77,10 @@ export function useSpeechRecognition() {
               });
 
               if (error) {
-                throw new Error(`Transcription failed: ${error.message}`);
+                const errorMsg = error.message?.includes('quota') 
+                  ? 'OpenAI quota exceeded. Please add credits to your OpenAI account.'
+                  : `Transcription failed: ${error.message}`;
+                throw new Error(errorMsg);
               }
 
               const transcribedText = data.text || '';
