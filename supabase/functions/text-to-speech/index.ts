@@ -20,25 +20,46 @@ serve(async (req) => {
 
     console.log('Generating speech for text:', text.substring(0, 50) + '...')
 
-    // Generate speech from text
-    const response = await fetch('https://api.openai.com/v1/audio/speech', {
+    const azureKey = Deno.env.get('AZURE_SPEECH_KEY')
+    const azureRegion = Deno.env.get('AZURE_SPEECH_REGION')
+
+    if (!azureKey || !azureRegion) {
+      throw new Error('Azure Speech Services configuration missing')
+    }
+
+    // Map voice names to Azure voices (default to a clear English voice)
+    const voiceMap: Record<string, string> = {
+      'alloy': 'en-US-JennyNeural',
+      'echo': 'en-US-GuyNeural', 
+      'fable': 'en-US-AriaNeural',
+      'onyx': 'en-US-DavisNeural',
+      'nova': 'en-US-JaneNeural',
+      'shimmer': 'en-US-SaraNeural'
+    }
+
+    const azureVoice = voiceMap[voice || 'alloy'] || 'en-US-JennyNeural'
+
+    // Create SSML for Azure Speech Services
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+      <voice name="${azureVoice}">${text}</voice>
+    </speak>`
+
+    // Generate speech using Azure Speech Services
+    const response = await fetch(`https://${azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
-        'Content-Type': 'application/json',
+        'Ocp-Apim-Subscription-Key': azureKey,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3',
+        'User-Agent': 'Lovable-Scripture-App'
       },
-      body: JSON.stringify({
-        model: 'tts-1',
-        input: text,
-        voice: voice || 'alloy',
-        response_format: 'mp3',
-      }),
+      body: ssml
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      console.error('OpenAI TTS error:', error)
-      throw new Error(error.error?.message || 'Failed to generate speech')
+      const errorText = await response.text()
+      console.error('Azure Speech Services error:', errorText)
+      throw new Error(`Azure Speech Services failed: ${response.status} ${errorText}`)
     }
 
     // Convert audio buffer to base64
