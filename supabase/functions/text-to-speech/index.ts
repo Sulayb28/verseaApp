@@ -45,7 +45,10 @@ serve(async (req) => {
     </speak>`
 
     // Generate speech using Azure Speech Services
-    const response = await fetch(`https://${azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    const endpoint = `https://${azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`
+    console.log('Azure endpoint URL:', endpoint)
+    
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Ocp-Apim-Subscription-Key': azureKey,
