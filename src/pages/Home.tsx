@@ -4,6 +4,7 @@ import { LessonCard } from "@/components/LessonCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
+import { userProgressService } from "@/services/userProgressService";
 import { Heart, Settings, User, Sparkles, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import doveLogoUrl from "@/assets/dove-logo.png";
@@ -54,30 +55,70 @@ const mockLessons = [
 export default function Home() {
   const navigate = useNavigate();
   const { user, loading, signOut } = useAuth();
-  const [userStats] = useState({
-    currentLevel: 3,
-    xp: 1250,
-    xpToNext: 500,
-    streak: 7,
+  const [userStats, setUserStats] = useState({
+    currentLevel: 1,
+    xp: 0,
+    xpToNext: 100,
+    streak: 0,
     totalLessons: 25,
-    completedLessons: 8
+    completedLessons: 0,
+    completedToday: 0
   });
+  const [loadingStats, setLoadingStats] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
       navigate('/auth');
+    } else if (user) {
+      loadUserStats();
     }
   }, [user, loading, navigate]);
+
+  const loadUserStats = async () => {
+    if (!user) return;
+    
+    setLoadingStats(true);
+    try {
+      // Update daily login and get streak info
+      const { streakCount } = await userProgressService.updateDailyLogin(user.id);
+      
+      // Get user progress
+      const progress = await userProgressService.getUserProgress(user.id);
+      
+      // Get lesson progress
+      const lessonProgress = await userProgressService.getLessonProgress(user.id);
+      
+      // Calculate XP to next level
+      const xpToNext = userProgressService.calculateXpToNextLevel(progress.totalXp);
+
+      setUserStats({
+        currentLevel: progress.level,
+        xp: progress.totalXp,
+        xpToNext,
+        streak: streakCount,
+        totalLessons: lessonProgress.totalLessons,
+        completedLessons: lessonProgress.completedLessons,
+        completedToday: lessonProgress.completedToday
+      });
+    } catch (error) {
+      console.error('Failed to load user stats:', error);
+    } finally {
+      setLoadingStats(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/auth');
   };
 
-  if (loading) {
+  if (loading || loadingStats) {
     return (
       <div className="min-h-screen bg-gradient-background flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading...</div>
+        <div className="text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <div className="text-foreground text-xl">Loading your journey...</div>
+        </div>
       </div>
     );
   }
@@ -159,10 +200,10 @@ export default function Home() {
             <span className="text-sm font-medium text-peace-foreground">Today's Challenge</span>
           </div>
           <p className="text-peace-foreground font-medium mb-3">
-            Recite 3 verses perfectly to earn bonus XP!
+            Complete 3 lessons today to maintain your streak!
           </p>
           <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
-            Progress: 1/3 verses
+            Progress: {userStats.completedToday}/3 lessons
           </Badge>
         </div>
 

@@ -8,9 +8,12 @@ import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle, Star } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { scriptureApi, VerseData } from "@/services/scriptureApi";
+import { userProgressService } from "@/services/userProgressService";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Lesson() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState<"scripture" | "practice" | "complete">("scripture");
   const [lessonProgress, setLessonProgress] = useState(0);
@@ -69,9 +72,16 @@ export default function Lesson() {
     setLessonProgress(Math.min(lessonProgress + 10, 90));
   };
 
-  const handleVoiceComplete = (accuracy: number) => {
+  const handleVoiceComplete = async (accuracy: number) => {
     setVoiceAccuracy(accuracy);
     setLessonProgress(100);
+    
+    // Award XP based on performance
+    if (user && accuracy >= 70) {
+      const xpAwarded = Math.floor(lessonData.xpReward * (accuracy / 100));
+      await userProgressService.addXp(user.id, xpAwarded);
+    }
+    
     setCurrentStep("complete");
   };
 

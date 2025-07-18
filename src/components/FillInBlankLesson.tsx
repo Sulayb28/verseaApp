@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, X, RotateCcw } from "lucide-react";
 import { scriptureApi, VerseData } from "@/services/scriptureApi";
@@ -23,6 +22,8 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [draggedWord, setDraggedWord] = useState<string | null>(null);
+  const [usedWords, setUsedWords] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadVerse();
@@ -44,10 +45,54 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
   };
 
   const handleAnswerChange = (position: number, value: string) => {
-    setAnswers(prev => ({
-      ...prev,
-      [position]: value.trim()
-    }));
+    setAnswers(prev => {
+      const newAnswers = { ...prev };
+      const oldValue = newAnswers[position];
+      
+      // Remove old value from used words if it exists
+      if (oldValue) {
+        setUsedWords(prev => {
+          const newUsed = new Set(prev);
+          newUsed.delete(oldValue);
+          return newUsed;
+        });
+      }
+      
+      // Add new value to used words and answers
+      if (value) {
+        setUsedWords(prev => new Set([...prev, value]));
+        newAnswers[position] = value;
+      } else {
+        delete newAnswers[position];
+      }
+      
+      return newAnswers;
+    });
+  };
+
+  const handleDragStart = (e: React.DragEvent, word: string) => {
+    setDraggedWord(word);
+    e.dataTransfer.setData('text/plain', word);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent, position: number) => {
+    e.preventDefault();
+    const word = e.dataTransfer.getData('text/plain');
+    if (word && !usedWords.has(word)) {
+      handleAnswerChange(position, word);
+    }
+    setDraggedWord(null);
+  };
+
+  const removeAnswer = (position: number) => {
+    const currentAnswer = answers[position];
+    if (currentAnswer) {
+      handleAnswerChange(position, '');
+    }
   };
 
   const handleSubmit = () => {
@@ -71,6 +116,7 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
     setAnswers({});
     setSubmitted(false);
     setScore(0);
+    setUsedWords(new Set());
   };
 
   const handleComplete = () => {
@@ -118,35 +164,58 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
           <Badge variant="outline" className="mb-4">
             {verse.reference}
           </Badge>
-          <div className="text-lg leading-relaxed">
+          <div className="text-lg leading-relaxed space-y-2">
             {exercise.text.split(' ').map((word, index) => {
-              const blankIndex = exercise.blanks.findIndex(blank => 
-                exercise.text.split(' ').slice(0, index + 1).filter(w => w === '____').length === 
-                exercise.blanks.findIndex(b => b === blank) + 1 && word === '____'
-              );
-              
               if (word === '____') {
-                const actualBlank = exercise.blanks[exercise.text.split(' ').slice(0, index + 1).filter(w => w === '____').length - 1];
+                const blankIndex = exercise.text.split(' ').slice(0, index + 1).filter(w => w === '____').length - 1;
+                const actualBlank = exercise.blanks[blankIndex];
                 const position = actualBlank?.position;
                 
                 if (position !== undefined) {
+                  const hasAnswer = answers[position];
+                  
                   return (
                     <span key={index} className="inline-block mx-1">
-                      <Input
-                        className={`w-20 h-8 text-center inline-block ${
-                          submitted 
-                            ? isCorrectAnswer(position)
-                              ? 'border-green-500 bg-green-50'
-                              : 'border-red-500 bg-red-50'
-                            : ''
-                        }`}
-                        value={answers[position] || ''}
-                        onChange={(e) => handleAnswerChange(position, e.target.value)}
-                        disabled={submitted}
-                        placeholder="?"
-                      />
+                      <div
+                        className={`
+                          min-w-20 h-10 border-2 border-dashed rounded-lg inline-flex items-center justify-center
+                          transition-colors cursor-pointer relative
+                          ${hasAnswer 
+                            ? submitted 
+                              ? isCorrectAnswer(position)
+                                ? 'border-green-500 bg-green-50'
+                                : 'border-red-500 bg-red-50'
+                              : 'border-primary bg-primary/10'
+                            : 'border-gray-300 hover:border-primary/50'
+                          }
+                        `}
+                        onDragOver={handleDragOver}
+                        onDrop={(e) => handleDrop(e, position)}
+                        onClick={() => !submitted && hasAnswer && removeAnswer(position)}
+                      >
+                        {hasAnswer ? (
+                          <span className="text-sm font-medium px-2">
+                            {answers[position]}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Drop here</span>
+                        )}
+                        
+                        {!submitted && hasAnswer && (
+                          <button
+                            className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full text-xs hover:bg-red-600"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeAnswer(position);
+                            }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                      
                       {submitted && !isCorrectAnswer(position) && (
-                        <div className="text-xs text-green-600 mt-1">
+                        <div className="text-xs text-green-600 mt-1 text-center">
                           {getCorrectAnswer(position)}
                         </div>
                       )}
@@ -164,20 +233,57 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
           </div>
         </div>
 
-        {exercise.options && difficulty === 'easy' && (
-          <div className="mb-6">
-            <p className="text-sm text-muted-foreground mb-3 text-center">
-              Choose from these words:
-            </p>
-            <div className="flex flex-wrap gap-2 justify-center">
-              {exercise.options.map((option, index) => (
-                <Badge key={index} variant="secondary" className="cursor-pointer hover:bg-secondary/80">
+        {/* Word Bank */}
+        <div className="mb-6">
+          <p className="text-sm text-muted-foreground mb-3 text-center">
+            Drag words to fill in the blanks:
+          </p>
+          <div className="flex flex-wrap gap-2 justify-center p-4 bg-muted/50 rounded-lg">
+            {exercise.options?.map((option, index) => {
+              const isUsed = usedWords.has(option);
+              return (
+                <div
+                  key={index}
+                  draggable={!isUsed && !submitted}
+                  onDragStart={(e) => !isUsed && handleDragStart(e, option)}
+                  className={`
+                    px-3 py-2 rounded-lg border text-sm font-medium transition-all
+                    ${isUsed 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-50' 
+                      : submitted
+                      ? 'bg-gray-100 text-gray-600 cursor-default'
+                      : 'bg-background border-primary/20 hover:border-primary cursor-grab active:cursor-grabbing hover:shadow-sm'
+                    }
+                    ${draggedWord === option ? 'opacity-50' : ''}
+                  `}
+                >
                   {option}
-                </Badge>
-              ))}
-            </div>
+                </div>
+              );
+            }) || exercise.blanks.map((blank, index) => {
+              const isUsed = usedWords.has(blank.word);
+              return (
+                <div
+                  key={index}
+                  draggable={!isUsed && !submitted}
+                  onDragStart={(e) => !isUsed && handleDragStart(e, blank.word)}
+                  className={`
+                    px-3 py-2 rounded-lg border text-sm font-medium transition-all
+                    ${isUsed 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-50' 
+                      : submitted
+                      ? 'bg-gray-100 text-gray-600 cursor-default'
+                      : 'bg-background border-primary/20 hover:border-primary cursor-grab active:cursor-grabbing hover:shadow-sm'
+                    }
+                    ${draggedWord === blank.word ? 'opacity-50' : ''}
+                  `}
+                >
+                  {blank.word}
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {submitted && (
           <div className="mt-6 p-4 rounded-lg bg-muted">
