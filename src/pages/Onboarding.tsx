@@ -180,15 +180,18 @@ const Onboarding = () => {
             <div className="space-y-6">
               <div className="grid gap-4">
                 {religiousTexts.map((text) => (
-                  <Card
-                    key={text.id}
-                    className={`cursor-pointer transition-all duration-200 hover:scale-105 border-2 ${
-                      selectedText === text.id 
-                        ? 'border-primary bg-primary/5 shadow-glow' 
-                        : 'border-border hover:border-primary/50'
-                    }`}
-                    onClick={() => setSelectedText(text.id)}
-                  >
+                <Card
+                  key={text.id}
+                  className={`cursor-pointer transition-all duration-200 hover:scale-105 border-2 ${
+                    selectedText === text.id 
+                      ? 'border-primary bg-primary/5 shadow-glow' 
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                  onClick={() => {
+                    console.log('Selected text:', text.id);
+                    setSelectedText(text.id);
+                  }}
+                >
                     <CardContent className="p-6">
                       <div className="flex items-center space-x-4">
                         <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${text.gradient} flex items-center justify-center text-white text-xl`}>
