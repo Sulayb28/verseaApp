@@ -15,6 +15,10 @@ export function useTextToSpeech() {
       });
 
       if (error) {
+        // Check for specific OpenAI quota error
+        if (error.message && error.message.includes('quota')) {
+          throw new Error('OpenAI API quota exceeded. Please add credits to your OpenAI account at https://platform.openai.com/settings/organization/billing');
+        }
         throw new Error(`Speech generation failed: ${error.message}`);
       }
 
