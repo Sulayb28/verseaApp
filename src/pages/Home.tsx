@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { VoyageProgress } from "@/components/VoyageProgress";
 import { LessonCard } from "@/components/LessonCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Settings, User, Sparkles } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { Heart, Settings, User, Sparkles, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import doveLogoUrl from "@/assets/dove-logo.png";
 
 const mockLessons = [
@@ -50,6 +52,8 @@ const mockLessons = [
 ];
 
 export default function Home() {
+  const navigate = useNavigate();
+  const { user, loading, signOut } = useAuth();
   const [userStats] = useState({
     currentLevel: 3,
     xp: 1250,
@@ -58,6 +62,29 @@ export default function Home() {
     totalLessons: 25,
     completedLessons: 8
   });
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/auth');
+    }
+  }, [user, loading, navigate]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-background flex items-center justify-center">
+        <div className="text-foreground text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   const handleLessonStart = (lessonId: string) => {
     console.log(`Starting lesson: ${lessonId}`);
@@ -84,8 +111,8 @@ export default function Home() {
             <Button variant="ghost" size="sm">
               <Settings className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="sm">
-              <User className="h-5 w-5" />
+            <Button variant="ghost" size="sm" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -97,7 +124,7 @@ export default function Home() {
           <div className="flex items-center justify-center gap-2 mb-3">
             <Sparkles className="h-5 w-5 text-gold" />
             <Badge variant="secondary" className="bg-gold text-gold-foreground">
-              Welcome back, faithful student!
+              Welcome back{user.user_metadata?.display_name ? `, ${user.user_metadata.display_name}` : ', faithful student'}!
             </Badge>
             <Sparkles className="h-5 w-5 text-gold" />
           </div>

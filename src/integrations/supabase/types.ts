@@ -14,7 +14,301 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      books: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          name: string
+          order_index: number
+          religious_text_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          id?: string
+          name: string
+          order_index: number
+          religious_text_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          name?: string
+          order_index?: number
+          religious_text_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "books_religious_text_id_fkey"
+            columns: ["religious_text_id"]
+            isOneToOne: false
+            referencedRelation: "religious_texts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lessons: {
+        Row: {
+          book_id: string
+          created_at: string
+          description: string | null
+          difficulty: Database["public"]["Enums"]["lesson_difficulty"]
+          id: string
+          is_unlocked_by_default: boolean
+          order_index: number
+          title: string
+          xp_reward: number
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["lesson_difficulty"]
+          id?: string
+          is_unlocked_by_default?: boolean
+          order_index: number
+          title: string
+          xp_reward?: number
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["lesson_difficulty"]
+          id?: string
+          is_unlocked_by_default?: boolean
+          order_index?: number
+          title?: string
+          xp_reward?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          level: number
+          preferred_religious_text:
+            | Database["public"]["Enums"]["religious_text"]
+            | null
+          streak_count: number
+          total_xp: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          level?: number
+          preferred_religious_text?:
+            | Database["public"]["Enums"]["religious_text"]
+            | null
+          streak_count?: number
+          total_xp?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          level?: number
+          preferred_religious_text?:
+            | Database["public"]["Enums"]["religious_text"]
+            | null
+          streak_count?: number
+          total_xp?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      religious_texts: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_name: string
+          id: string
+          name: Database["public"]["Enums"]["religious_text"]
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_name: string
+          id?: string
+          name: Database["public"]["Enums"]["religious_text"]
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          id?: string
+          name?: Database["public"]["Enums"]["religious_text"]
+        }
+        Relationships: []
+      }
+      user_achievements: {
+        Row: {
+          achieved_at: string
+          achievement_type: string
+          id: string
+          metadata: Json | null
+          user_id: string
+        }
+        Insert: {
+          achieved_at?: string
+          achievement_type: string
+          id?: string
+          metadata?: Json | null
+          user_id: string
+        }
+        Update: {
+          achieved_at?: string
+          achievement_type?: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_lesson_progress: {
+        Row: {
+          attempts: number
+          completion_date: string | null
+          created_at: string
+          id: string
+          is_completed: boolean
+          lesson_id: string
+          score: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          completion_date?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          lesson_id: string
+          score?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          completion_date?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          lesson_id?: string
+          score?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verses: {
+        Row: {
+          created_at: string
+          id: string
+          lesson_id: string
+          order_index: number
+          phonetic: string | null
+          reference: string
+          text: string
+          translation: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lesson_id: string
+          order_index: number
+          phonetic?: string | null
+          reference: string
+          text: string
+          translation?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          order_index?: number
+          phonetic?: string | null
+          reference?: string
+          text?: string
+          translation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verses_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_practice_sessions: {
+        Row: {
+          accuracy_score: number | null
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          recorded_text: string | null
+          status: Database["public"]["Enums"]["practice_status"]
+          user_id: string
+          verse_id: string
+        }
+        Insert: {
+          accuracy_score?: number | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          recorded_text?: string | null
+          status?: Database["public"]["Enums"]["practice_status"]
+          user_id: string
+          verse_id: string
+        }
+        Update: {
+          accuracy_score?: number | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          recorded_text?: string | null
+          status?: Database["public"]["Enums"]["practice_status"]
+          user_id?: string
+          verse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_practice_sessions_verse_id_fkey"
+            columns: ["verse_id"]
+            isOneToOne: false
+            referencedRelation: "verses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +317,9 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      lesson_difficulty: "beginner" | "intermediate" | "advanced"
+      practice_status: "pending" | "completed" | "failed"
+      religious_text: "bible" | "quran" | "torah"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +446,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      lesson_difficulty: ["beginner", "intermediate", "advanced"],
+      practice_status: ["pending", "completed", "failed"],
+      religious_text: ["bible", "quran", "torah"],
+    },
   },
 } as const
