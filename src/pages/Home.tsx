@@ -87,8 +87,16 @@ export default function Home() {
   }
 
   const handleLessonStart = (lessonId: string) => {
-    console.log(`Starting lesson: ${lessonId}`);
-    // Navigate to lesson
+    const lesson = mockLessons.find(l => l.id === lessonId);
+    if (lesson) {
+      // Determine lesson type based on the lesson description
+      let lessonType = 'memorize';
+      if (lesson.title.includes('fill') || lesson.type === 'comprehend') {
+        lessonType = 'fill-blank';
+      }
+      
+      navigate(`/lesson?reference=${encodeURIComponent(lesson.title)}&type=${lessonType}&difficulty=medium`);
+    }
   };
 
   return (
@@ -180,13 +188,21 @@ export default function Home() {
 
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-4 pt-4">
-          <Button variant="wisdom" className="h-16 flex flex-col">
+          <Button 
+            variant="wisdom" 
+            className="h-16 flex flex-col"
+            onClick={() => navigate('/lesson?reference=random&type=fill-blank&difficulty=medium')}
+          >
             <span className="font-medium">Random Verse</span>
-            <span className="text-xs opacity-80">Practice surprise</span>
+            <span className="text-xs opacity-80">Fill in blanks</span>
           </Button>
-          <Button variant="golden" className="h-16 flex flex-col">
-            <span className="font-medium">Review Mode</span>
-            <span className="text-xs opacity-80">Strengthen memory</span>
+          <Button 
+            variant="golden" 
+            className="h-16 flex flex-col"
+            onClick={() => navigate('/lesson?reference=random&type=memorize&difficulty=easy')}
+          >
+            <span className="font-medium">Voice Practice</span>
+            <span className="text-xs opacity-80">Recite scripture</span>
           </Button>
         </div>
       </div>

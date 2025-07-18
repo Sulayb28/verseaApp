@@ -1,22 +1,54 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ScriptureCard } from "@/components/ScriptureCard";
 import { VoicePractice } from "@/components/VoicePractice";
+import { FillInBlankLesson } from "@/components/FillInBlankLesson";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle, Star } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { scriptureApi, VerseData } from "@/services/scriptureApi";
 
 export default function Lesson() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState<"scripture" | "practice" | "complete">("scripture");
   const [lessonProgress, setLessonProgress] = useState(0);
   const [voiceAccuracy, setVoiceAccuracy] = useState<number | null>(null);
+  const [verse, setVerse] = useState<VerseData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Get lesson parameters from URL
+  const lessonType = searchParams.get('type') || 'memorize';
+  const reference = searchParams.get('reference') || 'John 3:16';
+  const difficulty = searchParams.get('difficulty') || 'medium';
 
   const lessonData = {
-    reference: "John 1:1",
-    text: "In the beginning was the Word, and the Word was with God, and the Word was God.",
-    xpReward: 50
+    reference: verse?.reference || reference,
+    text: verse?.text || "Loading...",
+    xpReward: 50,
+    type: lessonType
+  };
+
+  useEffect(() => {
+    loadVerse();
+  }, [reference]);
+
+  const loadVerse = async () => {
+    setLoading(true);
+    try {
+      let verseData;
+      if (reference === 'random') {
+        verseData = await scriptureApi.getRandomVerse();
+      } else {
+        verseData = await scriptureApi.getVerse(reference);
+      }
+      setVerse(verseData);
+    } catch (error) {
+      console.error('Failed to load verse:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handlePracticeReading = () => {
@@ -125,7 +157,33 @@ export default function Lesson() {
       </div>
 
       <div className="max-w-md mx-auto px-4 py-6">
-        {currentStep === "scripture" && (
+        {loading && (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Loading scripture...</p>
+            </div>
+          </div>
+        )}
+
+        {!loading && currentStep === "scripture" && lessonType === 'fill-blank' && (
+          <div className="space-y-6">
+            <div className="text-center space-y-2">
+              <h2 className="text-xl font-bold text-foreground">Fill in the Blanks</h2>
+              <p className="text-muted-foreground">
+                Complete the missing words in this verse
+              </p>
+            </div>
+            
+            <FillInBlankLesson
+              reference={lessonData.reference}
+              difficulty={difficulty as 'easy' | 'medium' | 'hard'}
+              onComplete={handleVoiceComplete}
+            />
+          </div>
+        )}
+
+        {!loading && currentStep === "scripture" && lessonType !== 'fill-blank' && (
           <div className="space-y-6">
             <div className="text-center space-y-2">
               <h2 className="text-xl font-bold text-foreground">Learn the Scripture</h2>
