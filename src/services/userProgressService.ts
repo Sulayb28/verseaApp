@@ -260,6 +260,27 @@ class UserProgressService {
       return null;
     }
   }
+
+  async updateUserPreferences(userId: string, preferences: {
+    display_name?: string;
+    preferred_religious_text?: 'bible' | 'quran' | 'torah';
+    translation_version?: string;
+  }): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update(preferences)
+        .eq('user_id', userId);
+
+      if (error) {
+        console.error('Error updating user preferences:', error);
+        throw error;
+      }
+    } catch (error) {
+      console.error('Failed to update user preferences:', error);
+      throw error;
+    }
+  }
 }
 
 export const userProgressService = new UserProgressService();

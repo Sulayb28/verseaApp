@@ -138,10 +138,10 @@ export default function Home() {
           </div>
           
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/friends')}>
               <Heart className="h-5 w-5 text-red-500" />
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/settings')}>
               <Settings className="h-5 w-5" />
             </Button>
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
