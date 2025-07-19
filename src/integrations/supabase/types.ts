@@ -96,8 +96,10 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          current_lesson_id: string | null
           display_name: string | null
           id: string
+          last_practice_date: string | null
           level: number
           preferred_religious_text:
             | Database["public"]["Enums"]["religious_text"]
@@ -109,8 +111,10 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          current_lesson_id?: string | null
           display_name?: string | null
           id?: string
+          last_practice_date?: string | null
           level?: number
           preferred_religious_text?:
             | Database["public"]["Enums"]["religious_text"]
@@ -122,8 +126,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          current_lesson_id?: string | null
           display_name?: string | null
           id?: string
+          last_practice_date?: string | null
           level?: number
           preferred_religious_text?:
             | Database["public"]["Enums"]["religious_text"]
@@ -133,7 +139,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_current_lesson_id_fkey"
+            columns: ["current_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       religious_texts: {
         Row: {
@@ -188,10 +202,13 @@ export type Database = {
           attempts: number
           completion_date: string | null
           created_at: string
+          current_verse_index: number | null
           id: string
           is_completed: boolean
           lesson_id: string
+          practice_sessions: number | null
           score: number | null
+          total_time_spent: number | null
           updated_at: string
           user_id: string
         }
@@ -199,10 +216,13 @@ export type Database = {
           attempts?: number
           completion_date?: string | null
           created_at?: string
+          current_verse_index?: number | null
           id?: string
           is_completed?: boolean
           lesson_id: string
+          practice_sessions?: number | null
           score?: number | null
+          total_time_spent?: number | null
           updated_at?: string
           user_id: string
         }
@@ -210,10 +230,13 @@ export type Database = {
           attempts?: number
           completion_date?: string | null
           created_at?: string
+          current_verse_index?: number | null
           id?: string
           is_completed?: boolean
           lesson_id?: string
+          practice_sessions?: number | null
           score?: number | null
+          total_time_spent?: number | null
           updated_at?: string
           user_id?: string
         }
