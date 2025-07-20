@@ -1,4 +1,6 @@
-// Scripture API service for fetching real Bible verses
+// Scripture service for fetching verses from Supabase
+import { supabase } from "@/integrations/supabase/client";
+
 export interface VerseData {
   reference: string;
   text: string;
@@ -7,64 +9,73 @@ export interface VerseData {
   verse: number;
 }
 
-export interface BibleApiResponse {
-  reference: string;
-  verses: Array<{
-    book_id: string;
-    book_name: string;
-    chapter: number;
-    verse: number;
-    text: string;
-  }>;
-  text: string;
-  translation_id: string;
-  translation_name: string;
-  translation_note: string;
-}
-
 class ScriptureApiService {
-  private baseUrl = 'https://bible-api.com';
-
   async getVerse(reference: string): Promise<VerseData> {
     try {
-      const response = await fetch(`${this.baseUrl}/${encodeURIComponent(reference)}`);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch verse: ${response.statusText}`);
+      // Query Supabase for the verse by reference
+      const { data: verse, error } = await supabase
+        .from('verses')
+        .select('*')
+        .eq('reference', reference)
+        .single();
+
+      if (error || !verse) {
+        console.error('Error fetching verse from Supabase:', error);
+        return this.getFallbackVerse(reference);
       }
 
-      const data: BibleApiResponse = await response.json();
-      
+      // Parse the reference to extract book, chapter, and verse
+      const referenceMatch = verse.reference.match(/^(.+?)\s+(\d+):(\d+)$/);
+      const book = referenceMatch?.[1] || '';
+      const chapter = parseInt(referenceMatch?.[2] || '0');
+      const verseNum = parseInt(referenceMatch?.[3] || '0');
+
       return {
-        reference: data.reference,
-        text: data.text.trim(),
-        book: data.verses[0]?.book_name || '',
-        chapter: data.verses[0]?.chapter || 0,
-        verse: data.verses[0]?.verse || 0
+        reference: verse.reference,
+        text: verse.text.trim(),
+        book,
+        chapter,
+        verse: verseNum
       };
     } catch (error) {
       console.error('Error fetching scripture:', error);
-      // Fallback to local data if API fails
       return this.getFallbackVerse(reference);
     }
   }
 
   async getRandomVerse(): Promise<VerseData> {
-    const popularVerses = [
-      'John 3:16',
-      'Psalm 23:1',
-      'Romans 8:28',
-      'Philippians 4:13',
-      'Jeremiah 29:11',
-      'Isaiah 41:10',
-      'Matthew 28:20',
-      'Proverbs 3:5-6',
-      '1 Corinthians 13:4-5',
-      'Joshua 1:9'
-    ];
-    
-    const randomRef = popularVerses[Math.floor(Math.random() * popularVerses.length)];
-    return this.getVerse(randomRef);
+    try {
+      // Get a random verse from Supabase
+      const { data: verses, error } = await supabase
+        .from('verses')
+        .select('*')
+        .limit(50); // Get a sample to pick from
+
+      if (error || !verses || verses.length === 0) {
+        console.error('Error fetching random verse from Supabase:', error);
+        // Fallback to hardcoded reference
+        return this.getVerse('John 3:16');
+      }
+
+      const randomVerse = verses[Math.floor(Math.random() * verses.length)];
+      
+      // Parse the reference to extract book, chapter, and verse
+      const referenceMatch = randomVerse.reference.match(/^(.+?)\s+(\d+):(\d+)$/);
+      const book = referenceMatch?.[1] || '';
+      const chapter = parseInt(referenceMatch?.[2] || '0');
+      const verseNum = parseInt(referenceMatch?.[3] || '0');
+
+      return {
+        reference: randomVerse.reference,
+        text: randomVerse.text.trim(),
+        book,
+        chapter,
+        verse: verseNum
+      };
+    } catch (error) {
+      console.error('Error fetching random verse:', error);
+      return this.getVerse('John 3:16');
+    }
   }
 
   private getFallbackVerse(reference: string): VerseData {
