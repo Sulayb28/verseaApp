@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { religiousTextService, type Book, type Lesson, type ReligiousText, type Verse } from '@/services/religiousTextService';
+import { SearchBar } from '@/components/SearchBar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, BookOpen, Play, Lock, ScrollText } from 'lucide-react';
+import { ArrowLeft, BookOpen, Play, Lock, ScrollText, ChevronLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ReligiousTextDetail() {
@@ -22,6 +23,7 @@ export default function ReligiousTextDetail() {
   const [verses, setVerses] = useState<Verse[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingVerses, setLoadingVerses] = useState(false);
+  const [currentView, setCurrentView] = useState<'books' | 'lessons' | 'verses'>('books');
 
   useEffect(() => {
     if (!textName || !user) return;
@@ -80,6 +82,7 @@ export default function ReligiousTextDetail() {
 
   const handleBookSelect = async (book: Book) => {
     setSelectedBook(book);
+    setCurrentView('lessons');
     try {
       const lessonsData = await religiousTextService.getLessonsForBook(book.id);
       setLessons(lessonsData);
@@ -104,6 +107,7 @@ export default function ReligiousTextDetail() {
     }
 
     setSelectedLesson(lesson);
+    setCurrentView('verses');
     setLoadingVerses(true);
     try {
       const versesData = await religiousTextService.getVersesForLesson(lesson.id);
@@ -134,6 +138,32 @@ export default function ReligiousTextDetail() {
     navigate(`/lesson/${lesson.id}`);
   };
 
+  const handleSearchResult = (result: any) => {
+    if (result.type === 'book') {
+      const book = books.find(b => b.id === result.id);
+      if (book) {
+        handleBookSelect(book);
+      }
+    } else if (result.type === 'lesson') {
+      const lesson = lessons.find(l => l.id === result.id);
+      if (lesson) {
+        handleLessonSelect(lesson);
+      }
+    }
+  };
+
+  const goBack = () => {
+    if (currentView === 'verses') {
+      setCurrentView('lessons');
+      setSelectedLesson(null);
+      setVerses([]);
+    } else if (currentView === 'lessons') {
+      setCurrentView('books');
+      setSelectedBook(null);
+      setLessons([]);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-background flex items-center justify-center">
@@ -162,265 +192,221 @@ export default function ReligiousTextDetail() {
     <div className="min-h-screen bg-gradient-background">
       {/* Header */}
       <div className="bg-card shadow-gentle border-b">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
-              <ArrowLeft className="h-4 w-4" />
+        <div className="max-w-md mx-auto px-4 py-4">
+          <div className="flex items-center gap-3 mb-4">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={currentView === 'books' ? () => navigate('/') : goBack}
+            >
+              {currentView === 'books' ? <ArrowLeft className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </Button>
             <div>
-              <h1 className="text-xl font-bold text-foreground">{religiousText.display_name}</h1>
-              <p className="text-xs text-muted-foreground">{religiousText.description}</p>
+              <h1 className="text-xl font-bold text-foreground">
+                {currentView === 'books' && religiousText.display_name}
+                {currentView === 'lessons' && selectedBook?.display_name}
+                {currentView === 'verses' && selectedLesson?.title}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                {currentView === 'books' && religiousText.description}
+                {currentView === 'lessons' && `${lessons.length} lessons available`}
+                {currentView === 'verses' && `${verses.length} verses in this lesson`}
+              </p>
             </div>
           </div>
+          
+          {/* Search Bar */}
+          <SearchBar 
+            placeholder={`Search ${religiousText.display_name}...`}
+            onSearchResult={handleSearchResult}
+          />
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        <div className="grid lg:grid-cols-4 gap-6">
-          {/* Books Selection */}
-          <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5" />
-                  Books
-                </CardTitle>
-                <CardDescription>
-                  Select a book to view its lessons
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {books.map((book) => (
-                  <Button
-                    key={book.id}
-                    variant={selectedBook?.id === book.id ? "default" : "ghost"}
-                    className="w-full justify-start text-left h-auto py-2 px-3"
-                    onClick={() => handleBookSelect(book)}
-                  >
-                    <div>
-                      <div className="font-medium">
-                        {religiousText?.name === 'torah' ? book.display_name : book.display_name}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
+      <div className="max-w-md mx-auto px-4 py-6">
+        {/* Books View */}
+        {currentView === 'books' && (
+          <div className="space-y-3">
+            {books.map((book) => (
+              <Card
+                key={book.id}
+                className="transition-all hover:shadow-md cursor-pointer hover:scale-[1.02]"
+                onClick={() => handleBookSelect(book)}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <h3 className={`font-semibold text-foreground ${
+                        religiousText?.name === 'torah' ? 'font-hebrew text-lg' : 'text-base'
+                      }`}>
+                        {book.display_name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mt-1">
                         Book {book.order_index}
-                      </div>
+                      </p>
                     </div>
-                  </Button>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Lessons */}
-          <div className="lg:col-span-1">
-            {selectedBook && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{selectedBook.display_name} - Lessons</CardTitle>
-                  <CardDescription>
-                    {lessons.length} lessons available
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {lessons.map((lesson) => (
-                      <Card
-                        key={lesson.id}
-                        className={`transition-all hover:shadow-md cursor-pointer ${
-                          selectedLesson?.id === lesson.id ? 'ring-2 ring-primary' : ''
-                        } ${
-                          !lesson.is_unlocked_by_default ? 'opacity-60' : ''
-                        }`}
-                        onClick={() => lesson.is_unlocked_by_default && handleLessonSelect(lesson)}
-                      >
-                        <CardContent className="p-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <Badge variant="outline" className="text-xs">
-                                  {lesson.order_index}
-                                </Badge>
-                                {!lesson.is_unlocked_by_default && (
-                                  <Lock className="h-3 w-3 text-muted-foreground" />
-                                )}
-                              </div>
-                              <h4 className="font-medium text-sm text-foreground">
-                                {lesson.title}
-                              </h4>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                XP: {lesson.xp_reward}
-                              </div>
-                            </div>
-                            {lesson.is_unlocked_by_default && (
-                              <div className="flex flex-col gap-1">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 px-2 text-xs"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleLessonSelect(lesson);
-                                  }}
-                                >
-                                  <ScrollText className="h-3 w-3 mr-1" />
-                                  View
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  className="h-7 px-2 text-xs"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleLessonStart(lesson);
-                                  }}
-                                >
-                                  <Play className="h-3 w-3 mr-1" />
-                                  Start
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                    
-                    {lessons.length === 0 && (
-                      <div className="text-center py-8 text-muted-foreground text-sm">
-                        No lessons available for this book yet.
-                      </div>
-                    )}
+                    <ChevronLeft className="h-5 w-5 text-muted-foreground rotate-180" />
                   </div>
                 </CardContent>
               </Card>
-            )}
-            
-            {!selectedBook && (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <BookOpen className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-sm font-semibold text-foreground mb-2">
-                    Select a Book
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Choose a book from the left to view its lessons
-                  </p>
-                </CardContent>
-              </Card>
-            )}
+            ))}
           </div>
+        )}
 
-          {/* Verses */}
-          <div className="lg:col-span-2">
-            {selectedLesson && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ScrollText className="h-5 w-5" />
-                    {selectedLesson.title} - Verses
-                  </CardTitle>
-                  <CardDescription>
-                    {verses.length} verses in this lesson
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loadingVerses ? (
-                    <div className="text-center py-8">
-                      <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-                      <div className="text-sm text-muted-foreground">Loading verses...</div>
+        {/* Lessons View */}
+        {currentView === 'lessons' && (
+          <div className="space-y-3">
+            {lessons.map((lesson) => (
+              <Card
+                key={lesson.id}
+                className={`transition-all hover:shadow-md cursor-pointer hover:scale-[1.02] ${
+                  !lesson.is_unlocked_by_default ? 'opacity-60' : ''
+                }`}
+                onClick={() => lesson.is_unlocked_by_default && handleLessonSelect(lesson)}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge variant="outline" className="text-xs">
+                          {lesson.order_index}
+                        </Badge>
+                        {!lesson.is_unlocked_by_default && (
+                          <Lock className="h-3 w-3 text-muted-foreground" />
+                        )}
+                      </div>
+                      <h3 className="font-semibold text-foreground">
+                        {lesson.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        XP: {lesson.xp_reward}
+                      </p>
                     </div>
-                  ) : (
-                    <div className="space-y-6">
-                      {verses.map((verse) => (
-                        <Card key={verse.id} className="border-l-4 border-l-primary">
-                          <CardContent className="p-4">
-                            <div className="mb-2">
-                              <Badge variant="outline" className="text-xs">
-                                {verse.reference}
-                              </Badge>
-                            </div>
-                            
-                            {/* For Torah, show Hebrew first */}
-                            {religiousText?.name === 'torah' ? (
-                              <>
-                                <div className="mb-4 text-right" dir="rtl">
-                                  <p className="text-lg leading-relaxed font-hebrew text-foreground">
-                                    {verse.text}
-                                  </p>
-                                </div>
-                                {verse.translation && (
-                                  <div className="text-left" dir="ltr">
-                                    <p className="text-sm text-muted-foreground italic leading-relaxed">
-                                      {verse.translation}
-                                    </p>
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              /* For other texts, show original text first */
-                              <>
-                                <div className="mb-3">
-                                  <p className="text-base leading-relaxed text-foreground">
-                                    {verse.text}
-                                  </p>
-                                </div>
-                                {verse.translation && (
-                                  <div>
-                                    <p className="text-sm text-muted-foreground italic leading-relaxed">
-                                      {verse.translation}
-                                    </p>
-                                  </div>
-                                )}
-                              </>
-                            )}
-                            
-                            {verse.phonetic && (
-                              <div className="mt-3 pt-3 border-t border-border">
-                                <p className="text-xs text-muted-foreground">
-                                  <span className="font-medium">Phonetic:</span> {verse.phonetic}
-                                </p>
-                              </div>
-                            )}
-                          </CardContent>
-                        </Card>
-                      ))}
-                      
-                      {verses.length === 0 && (
-                        <div className="text-center py-8 text-muted-foreground">
-                          No verses available for this lesson yet.
-                        </div>
-                      )}
-                      
-                      {verses.length > 0 && (
-                        <div className="flex justify-center pt-4">
-                          <Button 
-                            onClick={() => handleLessonStart(selectedLesson)}
-                            className="px-8"
+                    <div className="flex flex-col gap-2">
+                      {lesson.is_unlocked_by_default && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleLessonSelect(lesson);
+                            }}
                           >
-                            <Play className="h-4 w-4 mr-2" />
-                            Start Learning This Lesson
+                            <ScrollText className="h-3 w-3 mr-1" />
+                            View
                           </Button>
-                        </div>
+                          <Button
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleLessonStart(lesson);
+                            }}
+                          >
+                            <Play className="h-3 w-3 mr-1" />
+                            Start
+                          </Button>
+                        </>
                       )}
                     </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
-            )}
+            ))}
             
-            {!selectedLesson && (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <ScrollText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
-                    Select a Lesson
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Choose a lesson to browse its verses and content
-                  </p>
-                </CardContent>
-              </Card>
+            {lessons.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground">
+                No lessons available for this book yet.
+              </div>
             )}
           </div>
-        </div>
+        )}
+
+        {/* Verses View */}
+        {currentView === 'verses' && (
+          <div className="space-y-4">
+            {loadingVerses ? (
+              <div className="text-center py-8">
+                <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                <div className="text-sm text-muted-foreground">Loading verses...</div>
+              </div>
+            ) : (
+              <>
+                {verses.map((verse) => (
+                  <Card key={verse.id} className="border-l-4 border-l-primary">
+                    <CardContent className="p-4">
+                      <div className="mb-3">
+                        <Badge variant="outline" className="text-xs">
+                          {verse.reference}
+                        </Badge>
+                      </div>
+                      
+                      {/* For Torah, show Hebrew first */}
+                      {religiousText?.name === 'torah' ? (
+                        <>
+                          <div className="mb-4 text-right" dir="rtl">
+                            <p className="text-lg leading-relaxed font-hebrew text-foreground">
+                              {verse.text}
+                            </p>
+                          </div>
+                          {verse.translation && (
+                            <div className="text-left" dir="ltr">
+                              <p className="text-sm text-muted-foreground italic leading-relaxed">
+                                {verse.translation}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        /* For other texts, show original text first */
+                        <>
+                          <div className="mb-3">
+                            <p className="text-base leading-relaxed text-foreground">
+                              {verse.text}
+                            </p>
+                          </div>
+                          {verse.translation && (
+                            <div>
+                              <p className="text-sm text-muted-foreground italic leading-relaxed">
+                                {verse.translation}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      
+                      {verse.phonetic && (
+                        <div className="mt-3 pt-3 border-t border-border">
+                          <p className="text-xs text-muted-foreground">
+                            <span className="font-medium">Phonetic:</span> {verse.phonetic}
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+                
+                {verses.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No verses available for this lesson yet.
+                  </div>
+                )}
+                
+                {verses.length > 0 && selectedLesson && (
+                  <div className="flex justify-center pt-4">
+                    <Button 
+                      onClick={() => handleLessonStart(selectedLesson)}
+                      className="w-full"
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      Start Learning This Lesson
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

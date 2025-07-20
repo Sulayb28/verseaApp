@@ -132,6 +132,59 @@ class ReligiousTextService {
     return data?.preferred_religious_text || null;
   }
 
+  // Search content across books, lessons, and verses
+  async searchContent(query: string, userId: string): Promise<any[]> {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('preferred_religious_text')
+        .eq('user_id', userId)
+        .single();
+
+      const religiousText = profile?.preferred_religious_text || 'bible';
+      
+      const { data: religiousTextData } = await supabase
+        .from('religious_texts')
+        .select('id')
+        .eq('name', religiousText)
+        .single();
+
+      if (!religiousTextData) return [];
+
+      // Search books
+      const { data: books } = await supabase
+        .from('books')
+        .select('*')
+        .eq('religious_text_id', religiousTextData.id)
+        .ilike('display_name', `%${query}%`);
+
+      // Search lessons
+      const { data: lessons } = await supabase
+        .from('lessons')
+        .select('*, books!inner(*)')
+        .eq('books.religious_text_id', religiousTextData.id)
+        .ilike('title', `%${query}%`);
+
+      // Search verses
+      const { data: verses } = await supabase
+        .from('verses')
+        .select('*, lessons!inner(*, books!inner(*))')
+        .eq('lessons.books.religious_text_id', religiousTextData.id)
+        .or(`text.ilike.%${query}%,translation.ilike.%${query}%,reference.ilike.%${query}%`);
+
+      const results = [
+        ...(books || []).map(book => ({ ...book, type: 'book', religiousText })),
+        ...(lessons || []).map(lesson => ({ ...lesson, type: 'lesson', religiousText })),
+        ...(verses || []).map(verse => ({ ...verse, type: 'verse', religiousText }))
+      ];
+
+      return results.slice(0, 10); // Limit to 10 results
+    } catch (error) {
+      console.error('Error searching content:', error);
+      return [];
+    }
+  }
+
   // Update user's religious text preference
   async updateUserReligiousPreference(userId: string, religiousText: 'bible' | 'quran' | 'torah'): Promise<boolean> {
     const { error } = await supabase

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { VoyageProgress } from "@/components/VoyageProgress";
 import { LessonCard } from "@/components/LessonCard";
+import { SearchBar } from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
@@ -167,6 +168,9 @@ export default function Home() {
       </div>
 
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+        {/* Search Bar */}
+        <SearchBar placeholder="Search books, chapters, verses..." />
+
         {/* Welcome Message */}
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2 mb-3">
@@ -206,44 +210,6 @@ export default function Home() {
           </Badge>
         </div>
 
-        {/* Books Section */}
-        {userBooks.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-foreground">
-                {religiousContentService.getReligiousTextLabel(userReligiousText)} Books
-              </h3>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => navigate(`/religious-text/${userReligiousText}`)}
-              >
-                View All
-              </Button>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3">
-              {userBooks.slice(0, 4).map((book) => (
-                <Button
-                  key={book.id}
-                  variant="outline"
-                  className="h-16 flex flex-col justify-center text-center p-2"
-                  onClick={() => navigate(`/religious-text/${userReligiousText}`)}
-                >
-                  <span className={`font-medium text-sm leading-tight ${
-                    userReligiousText === 'torah' ? 'font-hebrew' : ''
-                  }`}>
-                    {userReligiousText === 'torah' ? book.display_name : book.display_name}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Book {book.order_index}
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Suggested Learning */}
         {suggestedLessons.length > 0 && (
           <div className="space-y-4">
@@ -258,13 +224,14 @@ export default function Home() {
               </Button>
             </div>
             
-            <div className="space-y-3">
-              {suggestedLessons.map((lesson) => (
-                <LessonCard
-                  key={lesson.id}
-                  {...lesson}
-                  onStart={() => handleLessonStart(lesson.id)}
-                />
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {suggestedLessons.slice(0, 5).map((lesson) => (
+                <div key={lesson.id} className="flex-shrink-0 w-72">
+                  <LessonCard
+                    {...lesson}
+                    onStart={() => handleLessonStart(lesson.id)}
+                  />
+                </div>
               ))}
             </div>
           </div>
@@ -281,7 +248,7 @@ export default function Home() {
             </div>
             
             <div className="space-y-3">
-              {recentLessons.map((lesson) => (
+              {recentLessons.slice(0, 3).map((lesson) => (
                 <LessonCard
                   key={lesson.id}
                   {...lesson}
