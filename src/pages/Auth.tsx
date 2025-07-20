@@ -43,7 +43,7 @@ const Auth = () => {
         title: "Welcome to Versea AI!",
         description: "Please check your email to verify your account",
       });
-      navigate('/onboarding');
+      navigate('/email-verification');
     }
     setLoading(false);
   };

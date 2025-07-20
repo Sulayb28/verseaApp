@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import Lesson from "./pages/Lesson";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
+import EmailVerification from "./pages/EmailVerification";
 import Settings from "./pages/Settings";
 import Friends from "./pages/Friends";
 import NotFound from "./pages/NotFound";
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/" element={<Home />} />
             <Route path="/lesson" element={<Lesson />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/email-verification" element={<EmailVerification />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/friends" element={<Friends />} />
