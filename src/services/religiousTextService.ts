@@ -100,6 +100,22 @@ class ReligiousTextService {
     return data || [];
   }
 
+  // Get a specific verse by ID
+  async getVerseById(verseId: string): Promise<Verse> {
+    const { data, error } = await supabase
+      .from('verses')
+      .select('*')
+      .eq('id', verseId)
+      .single();
+
+    if (error) {
+      console.error('Error fetching verse by ID:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
   // Get a specific religious text by name
   async getReligiousTextByName(name: 'bible' | 'quran' | 'torah'): Promise<ReligiousText | null> {
     const { data, error } = await supabase

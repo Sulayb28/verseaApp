@@ -152,8 +152,8 @@ export default function ReligiousTextDetail() {
     // Set current lesson for tracking
     userProgressService.setCurrentLesson(user.id, selectedLesson.id);
 
-    // Navigate to lesson starting from this specific verse
-    navigate(`/lesson/${selectedLesson.id}?startVerse=${verse.order_index}`);
+    // Navigate to lesson with verse ID
+    navigate(`/lesson/${verse.id}`);
   };
 
   const handlePlayVerse = async (verse: Verse) => {

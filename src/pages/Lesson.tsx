@@ -44,30 +44,54 @@ export default function Lesson() {
 
   useEffect(() => {
     if (lessonId) {
-      loadLessonById();
+      // Check if this is a verse ID by trying to load it as a verse first
+      loadLessonByIdOrVerse();
     } else {
       loadVerse();
     }
   }, [reference, lessonId]);
 
-  const loadLessonById = async () => {
+  const loadLessonByIdOrVerse = async () => {
     if (!lessonId) return;
     
     setLoading(true);
     try {
-      // Get verses for the lesson
-      const versesData = await religiousTextService.getVersesForLesson(lessonId);
-      setVerses(versesData);
-      
-      if (versesData.length > 0) {
-        const firstVerse = versesData[0];
+      // First try to load as a verse ID
+      try {
+        const verseData = await religiousTextService.getVerseById(lessonId);
+        // If successful, this is a verse ID
+        const versesData = await religiousTextService.getVersesForLesson(verseData.lesson_id);
+        
+        setVerses(versesData);
         setVerse({
-          reference: firstVerse.reference,
-          text: firstVerse.text,
-          book: firstVerse.reference.split(' ')[0] || '',
+          reference: verseData.reference,
+          text: verseData.text,
+          book: verseData.reference.split(' ')[0] || '',
           chapter: 1,
           verse: 1
         });
+        
+        // Set the starting verse index to the specific verse
+        const startIndex = versesData.findIndex(v => v.id === lessonId);
+        if (startIndex > 0) {
+          setLessonProgress(Math.min(30, startIndex * 10)); // Progress based on verse position
+        }
+        setCurrentStep("scripture");
+      } catch (verseError) {
+        // If verse loading fails, try as lesson ID
+        const versesData = await religiousTextService.getVersesForLesson(lessonId);
+        setVerses(versesData);
+        
+        if (versesData.length > 0) {
+          const firstVerse = versesData[0];
+          setVerse({
+            reference: firstVerse.reference,
+            text: firstVerse.text,
+            book: firstVerse.reference.split(' ')[0] || '',
+            chapter: 1,
+            verse: 1
+          });
+        }
       }
     } catch (error) {
       console.error('Error loading lesson:', error);
