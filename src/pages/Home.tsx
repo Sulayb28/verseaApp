@@ -36,6 +36,9 @@ export default function Home() {
   });
   const [loadingStats, setLoadingStats] = useState(true);
   const [lessons, setLessons] = useState<LessonContent[]>([]);
+  const [suggestedLessons, setSuggestedLessons] = useState<LessonContent[]>([]);
+  const [recentLessons, setRecentLessons] = useState<LessonContent[]>([]);
+  const [userBooks, setUserBooks] = useState<any[]>([]);
   const [userReligiousText, setUserReligiousText] = useState<'bible' | 'quran' | 'torah'>('bible');
   const [welcomeQuote, setWelcomeQuote] = useState('');
 
@@ -63,6 +66,17 @@ export default function Home() {
       // Get lessons for user's religious preference
       const userLessons = await religiousContentService.getLessonsForUser(user.id);
       setLessons(userLessons);
+      
+      // Get suggested and recent lessons
+      const suggested = await religiousContentService.getSuggestedLessons(user.id);
+      setSuggestedLessons(suggested);
+      
+      const recent = await religiousContentService.getRecentLessons(user.id);
+      setRecentLessons(recent);
+      
+      // Get books for user's religious text
+      const books = await religiousContentService.getBooksForUser(user.id);
+      setUserBooks(books);
       
       // Update daily login and get streak info
       const { streakCount } = await userProgressService.updateDailyLogin(user.id);
@@ -192,25 +206,91 @@ export default function Home() {
           </Badge>
         </div>
 
-        {/* Lesson Path */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-foreground">Your Path</h3>
-            <Button variant="ghost" size="sm">
-              View All
-            </Button>
-          </div>
-          
+        {/* Books Section */}
+        {userBooks.length > 0 && (
           <div className="space-y-4">
-            {lessons.map((lesson) => (
-              <LessonCard
-                key={lesson.id}
-                {...lesson}
-                onStart={() => handleLessonStart(lesson.id)}
-              />
-            ))}
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-foreground">
+                {religiousContentService.getReligiousTextLabel(userReligiousText)} Books
+              </h3>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => navigate(`/religious-text/${userReligiousText}`)}
+              >
+                View All
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              {userBooks.slice(0, 4).map((book) => (
+                <Button
+                  key={book.id}
+                  variant="outline"
+                  className="h-16 flex flex-col justify-center text-center p-2"
+                  onClick={() => navigate(`/religious-text/${userReligiousText}`)}
+                >
+                  <span className={`font-medium text-sm leading-tight ${
+                    userReligiousText === 'torah' ? 'font-hebrew' : ''
+                  }`}>
+                    {userReligiousText === 'torah' ? book.display_name : book.display_name}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Book {book.order_index}
+                  </span>
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Suggested Learning */}
+        {suggestedLessons.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-foreground">Suggested Learning</h3>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => navigate(`/religious-text/${userReligiousText}`)}
+              >
+                View More
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {suggestedLessons.map((lesson) => (
+                <LessonCard
+                  key={lesson.id}
+                  {...lesson}
+                  onStart={() => handleLessonStart(lesson.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Recent Learning */}
+        {recentLessons.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-foreground">Recent Learning</h3>
+              <Button variant="ghost" size="sm">
+                Continue All
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {recentLessons.map((lesson) => (
+                <LessonCard
+                  key={lesson.id}
+                  {...lesson}
+                  onStart={() => handleLessonStart(lesson.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-4 pt-4">

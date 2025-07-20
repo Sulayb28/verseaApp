@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { religiousTextService } from "@/services/religiousTextService";
 
 interface LessonContent {
   id: string;
@@ -167,19 +168,122 @@ class ReligiousContentService {
     }
   }
 
+  // Get lessons for user's religious preference with unlocked status
   async getLessonsForUser(userId: string): Promise<LessonContent[]> {
-    const preference = await this.getUserReligiousPreference(userId);
-    
-    if (!preference) {
-      return this.contentLibrary.bible; // Default fallback
-    }
+    try {
+      const userPreference = await this.getUserReligiousPreference(userId);
+      if (!userPreference) {
+        return this.getDefaultLessons();
+      }
 
-    // Get content based on user's preference
-    const lessons = this.contentLibrary[preference] || this.contentLibrary.bible;
-    
-    // TODO: In the future, get user progress from database and update lesson states
-    // For now, return the static content
-    return lessons;
+      const religiousText = await religiousTextService.getReligiousTextByName(userPreference);
+      if (!religiousText) {
+        return this.getDefaultLessons();
+      }
+
+      const books = await religiousTextService.getBooksForReligiousText(religiousText.id);
+      if (books.length === 0) {
+        return this.getDefaultLessons();
+      }
+
+      // Get lessons from all books (limit for performance)
+      const allLessons: any[] = [];
+      for (const book of books.slice(0, 3)) { // First 3 books
+        const lessons = await religiousTextService.getLessonsForBook(book.id);
+        allLessons.push(...lessons.slice(0, 8)); // First 8 lessons per book
+      }
+
+      // Map to LessonContent format
+      return allLessons.map((lesson, index) => ({
+        id: lesson.id,
+        title: lesson.title,
+        description: lesson.description || `Learn ${lesson.title}`,
+        type: index % 3 === 0 ? 'memorize' : index % 3 === 1 ? 'recite' : 'comprehend',
+        isCompleted: false, // TODO: Get from user progress
+        isLocked: !lesson.is_unlocked_by_default,
+        progress: 0, // TODO: Get from user progress
+        xpReward: lesson.xp_reward
+      }));
+    } catch (error) {
+      console.error('Error fetching lessons for user:', error);
+      return this.getDefaultLessons();
+    }
+  }
+
+  // Get suggested lessons for user
+  async getSuggestedLessons(userId: string): Promise<LessonContent[]> {
+    try {
+      const userPreference = await this.getUserReligiousPreference(userId);
+      if (!userPreference) {
+        return this.getDefaultLessons().slice(0, 3);
+      }
+
+      const religiousText = await religiousTextService.getReligiousTextByName(userPreference);
+      if (!religiousText) {
+        return this.getDefaultLessons().slice(0, 3);
+      }
+
+      const books = await religiousTextService.getBooksForReligiousText(religiousText.id);
+      if (books.length === 0) {
+        return this.getDefaultLessons().slice(0, 3);
+      }
+
+      // Get unlocked lessons from first book as suggestions
+      const firstBook = books[0];
+      const lessons = await religiousTextService.getLessonsForBook(firstBook.id);
+      const unlockedLessons = lessons.filter(l => l.is_unlocked_by_default).slice(0, 3);
+
+      return unlockedLessons.map((lesson, index) => ({
+        id: lesson.id,
+        title: lesson.title,
+        description: lesson.description || `Learn ${lesson.title}`,
+        type: index % 3 === 0 ? 'memorize' : index % 3 === 1 ? 'recite' : 'comprehend',
+        isCompleted: false,
+        isLocked: false,
+        progress: 0,
+        xpReward: lesson.xp_reward
+      }));
+    } catch (error) {
+      console.error('Error fetching suggested lessons:', error);
+      return this.getDefaultLessons().slice(0, 3);
+    }
+  }
+
+  // Get recent lessons for user (placeholder - would need user progress tracking)
+  async getRecentLessons(userId: string): Promise<LessonContent[]> {
+    try {
+      // For now, return the first few lessons from their preferred text
+      // In a real implementation, this would check user_lesson_progress table
+      const allLessons = await this.getLessonsForUser(userId);
+      return allLessons.slice(0, 2); // Show 2 recent lessons
+    } catch (error) {
+      console.error('Error fetching recent lessons:', error);
+      return [];
+    }
+  }
+
+  // Get books for user's preferred religious text
+  async getBooksForUser(userId: string): Promise<any[]> {
+    try {
+      const userPreference = await this.getUserReligiousPreference(userId);
+      if (!userPreference) {
+        return [];
+      }
+
+      const religiousText = await religiousTextService.getReligiousTextByName(userPreference);
+      if (!religiousText) {
+        return [];
+      }
+
+      return await religiousTextService.getBooksForReligiousText(religiousText.id);
+    } catch (error) {
+      console.error('Error fetching books for user:', error);
+      return [];
+    }
+  }
+
+  private getDefaultLessons(): LessonContent[] {
+    return this.contentLibrary.bible;
   }
 
   getReligiousTextLabel(textType: 'bible' | 'quran' | 'torah'): string {

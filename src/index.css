@@ -137,3 +137,10 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+/* Hebrew font support */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@300;400;500;600;700&display=swap');
+
+.font-hebrew {
+  font-family: 'Noto Sans Hebrew', 'Arial Hebrew', Arial, sans-serif;
+}
