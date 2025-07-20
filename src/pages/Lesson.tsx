@@ -6,15 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle, Star } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useParams } from "react-router-dom";
 import { scriptureApi, VerseData } from "@/services/scriptureApi";
 import { userProgressService } from "@/services/userProgressService";
+import { religiousTextService } from "@/services/religiousTextService";
 import { useAuth } from "@/hooks/useAuth";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Lesson() {
   const navigate = useNavigate();
+  const { lessonId } = useParams<{ lessonId: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
   const { speak, isLoading: isPlayingAudio, isPlaying } = useTextToSpeech();
@@ -29,6 +31,7 @@ export default function Lesson() {
   const lessonType = searchParams.get('type') || 'memorize';
   const reference = searchParams.get('reference') || 'John 3:16';
   const difficulty = searchParams.get('difficulty') || 'medium';
+  const religiousText = searchParams.get('text') as 'bible' | 'quran' | 'torah' | null;
 
   const lessonData = {
     reference: verse?.reference || reference,
@@ -38,15 +41,48 @@ export default function Lesson() {
   };
 
   useEffect(() => {
-    loadVerse();
-  }, [reference]);
+    if (lessonId) {
+      loadLessonById();
+    } else {
+      loadVerse();
+    }
+  }, [reference, lessonId]);
+
+  const loadLessonById = async () => {
+    if (!lessonId) return;
+    
+    setLoading(true);
+    try {
+      // Get verses for the lesson
+      const verses = await religiousTextService.getVersesForLesson(lessonId);
+      if (verses.length > 0) {
+        const firstVerse = verses[0];
+        setVerse({
+          reference: firstVerse.reference,
+          text: firstVerse.text,
+          book: firstVerse.reference.split(' ')[0] || '',
+          chapter: 1,
+          verse: 1
+        });
+      }
+    } catch (error) {
+      console.error('Error loading lesson:', error);
+      toast({
+        title: "Error loading lesson",
+        description: "Failed to load lesson content.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadVerse = async () => {
     setLoading(true);
     try {
       let verseData;
       if (reference === 'random') {
-        verseData = await scriptureApi.getRandomVerse();
+        verseData = await scriptureApi.getRandomVerse(religiousText || undefined);
       } else {
         verseData = await scriptureApi.getVerse(reference);
       }

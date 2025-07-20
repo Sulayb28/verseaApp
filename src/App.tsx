@@ -12,6 +12,7 @@ import Onboarding from "./pages/Onboarding";
 import EmailVerification from "./pages/EmailVerification";
 import Settings from "./pages/Settings";
 import Friends from "./pages/Friends";
+import ReligiousTextDetail from "./pages/ReligiousTextDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/lesson" element={<Lesson />} />
+            <Route path="/lesson/:lessonId" element={<Lesson />} />
+            <Route path="/religious-text/:textName" element={<ReligiousTextDetail />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/email-verification" element={<EmailVerification />} />
             <Route path="/onboarding" element={<Onboarding />} />

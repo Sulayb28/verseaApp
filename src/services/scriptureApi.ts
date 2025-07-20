@@ -10,19 +10,33 @@ export interface VerseData {
 }
 
 class ScriptureApiService {
-  async getVerse(reference: string): Promise<VerseData> {
+  async getVerse(reference: string, religiousTextName?: 'bible' | 'quran' | 'torah'): Promise<VerseData> {
     try {
-      // Query Supabase for the verse by reference
-      const { data: verse, error } = await supabase
+      // Query Supabase for the verse by reference, optionally filtered by religious text
+      let query = supabase
         .from('verses')
-        .select('*')
-        .eq('reference', reference)
-        .single();
+        .select(`
+          *,
+          lessons!inner(
+            books!inner(
+              religious_texts!inner(name)
+            )
+          )
+        `)
+        .eq('reference', reference);
 
-      if (error || !verse) {
+      if (religiousTextName) {
+        query = query.eq('lessons.books.religious_texts.name', religiousTextName);
+      }
+
+      const { data: verses, error } = await query;
+
+      if (error || !verses || verses.length === 0) {
         console.error('Error fetching verse from Supabase:', error);
         return this.getFallbackVerse(reference);
       }
+
+      const verse = verses[0];
 
       // Parse the reference to extract book, chapter, and verse
       const referenceMatch = verse.reference.match(/^(.+?)\s+(\d+):(\d+)$/);
@@ -43,13 +57,26 @@ class ScriptureApiService {
     }
   }
 
-  async getRandomVerse(): Promise<VerseData> {
+  async getRandomVerse(religiousTextName?: 'bible' | 'quran' | 'torah'): Promise<VerseData> {
     try {
-      // Get a random verse from Supabase
-      const { data: verses, error } = await supabase
+      // Get a random verse from Supabase, optionally filtered by religious text
+      let query = supabase
         .from('verses')
-        .select('*')
-        .limit(50); // Get a sample to pick from
+        .select(`
+          *,
+          lessons!inner(
+            books!inner(
+              religious_texts!inner(name)
+            )
+          )
+        `)
+        .limit(50);
+
+      if (religiousTextName) {
+        query = query.eq('lessons.books.religious_texts.name', religiousTextName);
+      }
+
+      const { data: verses, error } = await query;
 
       if (error || !verses || verses.length === 0) {
         console.error('Error fetching random verse from Supabase:', error);

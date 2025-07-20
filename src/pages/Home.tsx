@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { userProgressService } from "@/services/userProgressService";
 import { religiousContentService } from "@/services/religiousContentService";
+import { religiousTextService } from "@/services/religiousTextService";
 import { Heart, Settings, User, Sparkles, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import doveLogoUrl from "@/assets/dove-logo.png";
@@ -216,7 +217,7 @@ export default function Home() {
           <Button 
             variant="wisdom" 
             className="h-16 flex flex-col"
-            onClick={() => navigate('/lesson?reference=random&type=fill-blank&difficulty=medium')}
+            onClick={() => navigate(`/lesson?reference=random&type=fill-blank&difficulty=medium&text=${userReligiousText}`)}
           >
             <span className="font-medium">Random Verse</span>
             <span className="text-xs opacity-80">Fill in blanks</span>
@@ -224,10 +225,10 @@ export default function Home() {
           <Button 
             variant="golden" 
             className="h-16 flex flex-col"
-            onClick={() => navigate('/lesson?reference=random&type=memorize&difficulty=easy')}
+            onClick={() => navigate(`/religious-text/${userReligiousText}`)}
           >
-            <span className="font-medium">Voice Practice</span>
-            <span className="text-xs opacity-80">Recite scripture</span>
+            <span className="font-medium">Browse {religiousContentService.getReligiousTextLabel(userReligiousText)}</span>
+            <span className="text-xs opacity-80">Explore lessons</span>
           </Button>
         </div>
       </div>
