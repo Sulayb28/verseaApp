@@ -6,13 +6,14 @@ import { CheckCircle, X, RotateCcw } from "lucide-react";
 import { scriptureApi, VerseData } from "@/services/scriptureApi";
 
 interface FillInBlankLessonProps {
-  reference: string;
-  onComplete: (score: number) => void;
+  verses: VerseData[];
+  onComplete?: (score: number) => void;
   difficulty?: 'easy' | 'medium' | 'hard';
+  startIndex?: number;
 }
 
-export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium' }: FillInBlankLessonProps) {
-  const [verse, setVerse] = useState<VerseData | null>(null);
+export function FillInBlankLesson({ verses, onComplete, difficulty = 'medium', startIndex = 0 }: FillInBlankLessonProps) {
+  const [currentVerseIndex, setCurrentVerseIndex] = useState(startIndex);
   const [exercise, setExercise] = useState<{
     text: string;
     blanks: Array<{ word: string; position: number }>;
@@ -25,20 +26,31 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
   const [draggedWord, setDraggedWord] = useState<string | null>(null);
   const [usedWords, setUsedWords] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    loadVerse();
-  }, [reference]);
+  const currentVerse = verses[currentVerseIndex];
 
-  const loadVerse = async () => {
+  useEffect(() => {
+    if (verses.length > 0) {
+      loadExercise();
+    }
+  }, [verses, currentVerseIndex, difficulty]);
+
+  const loadExercise = async () => {
+    if (!currentVerse) return;
+    
     setLoading(true);
     try {
-      const verseData = await scriptureApi.getVerse(reference);
-      setVerse(verseData);
+      const verseData: VerseData = {
+        reference: currentVerse.reference,
+        text: currentVerse.text,
+        book: currentVerse.reference.split(' ')[0] || '',
+        chapter: 1,
+        verse: 1
+      };
       
       const fillInBlankEx = scriptureApi.generateFillInBlank(verseData, difficulty);
       setExercise(fillInBlankEx);
     } catch (error) {
-      console.error('Failed to load verse:', error);
+      console.error('Failed to generate exercise:', error);
     } finally {
       setLoading(false);
     }
@@ -120,7 +132,17 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
   };
 
   const handleComplete = () => {
-    onComplete(score);
+    if (currentVerseIndex < verses.length - 1) {
+      // Move to next verse
+      setCurrentVerseIndex(prev => prev + 1);
+      setAnswers({});
+      setSubmitted(false);
+      setScore(0);
+      setUsedWords(new Set());
+    } else {
+      // All verses completed
+      onComplete?.(score);
+    }
   };
 
   const isCorrectAnswer = (position: number): boolean => {
@@ -145,11 +167,11 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
     );
   }
 
-  if (!verse || !exercise) {
+  if (!currentVerse || !exercise) {
     return (
       <div className="text-center p-8">
         <p className="text-muted-foreground">Failed to load verse. Please try again.</p>
-        <Button onClick={loadVerse} className="mt-4">
+        <Button onClick={loadExercise} className="mt-4">
           <RotateCcw className="h-4 w-4 mr-2" />
           Retry
         </Button>
@@ -161,9 +183,16 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
     <div className="space-y-6">
       <Card className="p-6 shadow-gentle">
         <div className="text-center mb-6">
-          <Badge variant="outline" className="mb-4">
-            {verse.reference}
-          </Badge>
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Badge variant="outline">
+              {currentVerse.reference}
+            </Badge>
+            {verses.length > 1 && (
+              <Badge variant="secondary">
+                {currentVerseIndex + 1} of {verses.length}
+              </Badge>
+            )}
+          </div>
           <div className="text-lg leading-relaxed space-y-2">
             {exercise.text.split(' ').map((word, index) => {
               if (word === '____') {
@@ -306,7 +335,7 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
 
             <div className="text-center space-y-2">
               <p className="text-sm font-medium">Complete verse:</p>
-              <p className="text-sm italic">{verse.text}</p>
+              <p className="text-sm italic">{currentVerse.text}</p>
             </div>
           </div>
         )}
@@ -328,7 +357,7 @@ export function FillInBlankLesson({ reference, onComplete, difficulty = 'medium'
               Try Again
             </Button>
             <Button onClick={handleComplete} className="flex-1">
-              Continue
+              {currentVerseIndex < verses.length - 1 ? 'Next Verse' : 'Complete Lesson'}
             </Button>
           </>
         )}

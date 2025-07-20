@@ -33,7 +33,8 @@ export default function Home() {
     streak: 0,
     totalLessons: 25,
     completedLessons: 0,
-    completedToday: 0
+    completedToday: 0,
+    daysLoggedIn: 0
   });
   const [loadingStats, setLoadingStats] = useState(true);
   const [lessons, setLessons] = useState<LessonContent[]>([]);
@@ -91,6 +92,11 @@ export default function Home() {
       // Calculate XP to next level
       const xpToNext = userProgressService.calculateXpToNextLevel(progress.totalXp);
 
+      // Calculate days logged in (approximate based on streak and account age)
+      const accountCreated = user.created_at ? new Date(user.created_at) : new Date();
+      const daysSinceCreation = Math.floor((Date.now() - accountCreated.getTime()) / (1000 * 60 * 60 * 24));
+      const estimatedDaysLoggedIn = Math.min(streakCount + Math.floor(daysSinceCreation * 0.3), daysSinceCreation);
+
       setUserStats({
         currentLevel: progress.level,
         xp: progress.totalXp,
@@ -98,7 +104,8 @@ export default function Home() {
         streak: streakCount,
         totalLessons: lessonProgress.totalLessons,
         completedLessons: lessonProgress.completedLessons,
-        completedToday: lessonProgress.completedToday
+        completedToday: lessonProgress.completedToday,
+        daysLoggedIn: estimatedDaysLoggedIn
       });
     } catch (error) {
       console.error('Failed to load user stats:', error);
@@ -205,9 +212,14 @@ export default function Home() {
           <p className="text-peace-foreground font-medium mb-3">
             Complete 3 lessons today to maintain your streak!
           </p>
-          <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
-            Progress: {userStats.completedToday}/3 lessons
-          </Badge>
+          <div className="flex justify-center gap-4">
+            <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
+              Progress: {userStats.completedToday}/3 lessons
+            </Badge>
+            <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
+              {userStats.daysLoggedIn} days active
+            </Badge>
+          </div>
         </div>
 
         {/* Suggested Learning */}

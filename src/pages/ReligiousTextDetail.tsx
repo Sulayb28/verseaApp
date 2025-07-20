@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { religiousTextService, type Book, type Lesson, type ReligiousText, type Verse } from '@/services/religiousTextService';
+import { userProgressService } from '@/services/userProgressService';
 import { SearchBar } from '@/components/SearchBar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, BookOpen, Play, Lock, ScrollText, ChevronLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function ReligiousTextDetail() {
   const { textName } = useParams<{ textName: string }>();
@@ -24,6 +26,7 @@ export default function ReligiousTextDetail() {
   const [loading, setLoading] = useState(true);
   const [loadingVerses, setLoadingVerses] = useState(false);
   const [currentView, setCurrentView] = useState<'books' | 'lessons' | 'verses'>('books');
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   useEffect(() => {
     if (!textName || !user) return;
@@ -134,8 +137,79 @@ export default function ReligiousTextDetail() {
       return;
     }
 
+    // Set current lesson for tracking
+    if (user) {
+      userProgressService.setCurrentLesson(user.id, lesson.id);
+    }
+
     // Navigate to lesson with lesson ID
     navigate(`/lesson/${lesson.id}`);
+  };
+
+  const handleVerseStart = (verse: Verse) => {
+    if (!selectedLesson || !user) return;
+
+    // Set current lesson for tracking
+    userProgressService.setCurrentLesson(user.id, selectedLesson.id);
+
+    // Navigate to lesson starting from this specific verse
+    navigate(`/lesson/${selectedLesson.id}?startVerse=${verse.order_index}`);
+  };
+
+  const handlePlayVerse = async (verse: Verse) => {
+    if (isPlayingAudio) return;
+
+    try {
+      setIsPlayingAudio(true);
+      
+      // Use appropriate voice based on religious text
+      let voiceType = 'alloy';
+      if (religiousText?.name === 'torah') {
+        voiceType = 'echo'; // Deeper voice for Hebrew
+      } else if (religiousText?.name === 'quran') {
+        voiceType = 'fable'; // Clear voice for Arabic
+      }
+
+      const { data, error } = await supabase.functions.invoke('text-to-speech', {
+        body: {
+          text: verse.text,
+          voice: voiceType
+        }
+      });
+
+      if (error) {
+        console.error('Error generating speech:', error);
+        toast({
+          title: "Speech Error",
+          description: "Failed to generate audio. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (data?.audioContent) {
+        // Create audio element and play
+        const audio = new Audio(`data:audio/mp3;base64,${data.audioContent}`);
+        audio.onended = () => setIsPlayingAudio(false);
+        audio.onerror = () => {
+          setIsPlayingAudio(false);
+          toast({
+            title: "Playback Error",
+            description: "Failed to play audio. Please try again.",
+            variant: "destructive",
+          });
+        };
+        await audio.play();
+      }
+    } catch (error) {
+      console.error('Error playing verse:', error);
+      setIsPlayingAudio(false);
+      toast({
+        title: "Audio Error",
+        description: "Failed to play verse audio.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleSearchResult = (result: any) => {
@@ -341,13 +415,49 @@ export default function ReligiousTextDetail() {
                         </Badge>
                       </div>
                       
-                      {/* For Torah, show Hebrew first */}
+                       {/* For Torah, show Hebrew first */}
                       {religiousText?.name === 'torah' ? (
                         <>
-                          <div className="mb-4 text-right" dir="rtl">
-                            <p className="text-lg leading-relaxed font-hebrew text-foreground">
-                              {verse.text}
-                            </p>
+                          <div className="mb-4 text-right flex items-center justify-between" dir="rtl">
+                            <div className="flex-1">
+                              <p className="text-lg leading-relaxed font-hebrew text-foreground">
+                                {verse.text}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handlePlayVerse(verse)}
+                              className="ml-2"
+                            >
+                              <Play className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          {verse.translation && (
+                            <div className="text-left" dir="ltr">
+                              <p className="text-sm text-muted-foreground italic leading-relaxed">
+                                {verse.translation}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      ) : religiousText?.name === 'quran' ? (
+                        /* For Quran, show Arabic first with play button */
+                        <>
+                          <div className="mb-4 text-right flex items-center justify-between" dir="rtl">
+                            <div className="flex-1">
+                              <p className="text-lg leading-relaxed text-foreground" style={{ fontFamily: 'Arial, sans-serif' }}>
+                                {verse.text}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handlePlayVerse(verse)}
+                              className="ml-2"
+                            >
+                              <Play className="h-4 w-4" />
+                            </Button>
                           </div>
                           {verse.translation && (
                             <div className="text-left" dir="ltr">
@@ -360,10 +470,20 @@ export default function ReligiousTextDetail() {
                       ) : (
                         /* For other texts, show original text first */
                         <>
-                          <div className="mb-3">
-                            <p className="text-base leading-relaxed text-foreground">
-                              {verse.text}
-                            </p>
+                          <div className="mb-3 flex items-center justify-between">
+                            <div className="flex-1">
+                              <p className="text-base leading-relaxed text-foreground">
+                                {verse.text}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handlePlayVerse(verse)}
+                              className="ml-2"
+                            >
+                              <Play className="h-4 w-4" />
+                            </Button>
                           </div>
                           {verse.translation && (
                             <div>
@@ -382,6 +502,19 @@ export default function ReligiousTextDetail() {
                           </p>
                         </div>
                       )}
+                      
+                      {/* Click to learn button */}
+                      <div className="mt-4 pt-3 border-t border-border">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleVerseStart(verse)}
+                          className="w-full"
+                        >
+                          <BookOpen className="h-3 w-3 mr-2" />
+                          Start Learning This Verse
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 ))}

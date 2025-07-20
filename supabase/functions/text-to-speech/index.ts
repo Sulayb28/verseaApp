@@ -30,17 +30,24 @@ serve(async (req) => {
     // Map voice names to Azure voices (default to a clear English voice)
     const voiceMap: Record<string, string> = {
       'alloy': 'en-US-JennyNeural',
-      'echo': 'en-US-GuyNeural', 
-      'fable': 'en-US-AriaNeural',
+      'echo': 'he-IL-AvriNeural',  // Hebrew male voice for Torah
+      'fable': 'ar-SA-ZariyahNeural', // Arabic female voice for Quran
       'onyx': 'en-US-DavisNeural',
       'nova': 'en-US-JaneNeural',
-      'shimmer': 'en-US-SaraNeural'
+      'shimmer': 'en-US-SaraNeural',
+      'hebrew': 'he-IL-HilaNeural', // Hebrew female voice
+      'arabic': 'ar-SA-HamedNeural'  // Arabic male voice
     }
 
     const azureVoice = voiceMap[voice || 'alloy'] || 'en-US-JennyNeural'
 
+    // Determine language from voice selection
+    let xmlLang = 'en-US'
+    if (azureVoice.startsWith('he-')) xmlLang = 'he-IL'
+    else if (azureVoice.startsWith('ar-')) xmlLang = 'ar-SA'
+
     // Create SSML for Azure Speech Services
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xmlLang}">
       <voice name="${azureVoice}">${text}</voice>
     </speak>`
 

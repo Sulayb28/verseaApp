@@ -24,8 +24,10 @@ export default function Lesson() {
   const [currentStep, setCurrentStep] = useState<"scripture" | "practice" | "complete">("scripture");
   const [lessonProgress, setLessonProgress] = useState(0);
   const [voiceAccuracy, setVoiceAccuracy] = useState<number | null>(null);
+  const [verses, setVerses] = useState<any[]>([]);
   const [verse, setVerse] = useState<VerseData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [startVerseParam] = useState(searchParams.get('startVerse'));
 
   // Get lesson parameters from URL
   const lessonType = searchParams.get('type') || 'memorize';
@@ -54,9 +56,11 @@ export default function Lesson() {
     setLoading(true);
     try {
       // Get verses for the lesson
-      const verses = await religiousTextService.getVersesForLesson(lessonId);
-      if (verses.length > 0) {
-        const firstVerse = verses[0];
+      const versesData = await religiousTextService.getVersesForLesson(lessonId);
+      setVerses(versesData);
+      
+      if (versesData.length > 0) {
+        const firstVerse = versesData[0];
         setVerse({
           reference: firstVerse.reference,
           text: firstVerse.text,
@@ -237,8 +241,13 @@ export default function Lesson() {
             </div>
             
             <FillInBlankLesson
-              reference={lessonData.reference}
+              verses={verses.length > 0 ? verses : verse ? [{
+                reference: verse.reference,
+                text: verse.text,
+                order_index: 1
+              }] : []}
               difficulty={difficulty as 'easy' | 'medium' | 'hard'}
+              startIndex={startVerseParam ? parseInt(startVerseParam, 10) - 1 : 0}
               onComplete={handleVoiceComplete}
             />
           </div>
@@ -289,8 +298,13 @@ export default function Lesson() {
             </div>
             
             <VoicePractice
-              reference={lessonData.reference}
-              targetText={lessonData.text}
+              verses={verses.length > 0 ? verses : verse ? [{
+                reference: verse.reference,
+                text: verse.text,
+                order_index: 1
+              }] : []}
+              religiousText={religiousText || 'bible'}
+              startIndex={startVerseParam ? parseInt(startVerseParam, 10) - 1 : 0}
               onComplete={handleVoiceComplete}
             />
           </div>

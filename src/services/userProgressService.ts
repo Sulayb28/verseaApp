@@ -114,10 +114,106 @@ class UserProgressService {
       };
 
       await this.updateUserProgress(userId, updatedProgress);
+      
+      // Record achievement if level up occurred
+      if (newLevel > currentProgress.level) {
+        await this.recordAchievement(userId, 'level_up', {
+          previousLevel: currentProgress.level,
+          newLevel: newLevel,
+          totalXp: newTotalXp
+        });
+      }
+      
       return updatedProgress;
     } catch (error) {
       console.error('Failed to add XP:', error);
       return { level: 1, totalXp: 0, streakCount: 0 };
+    }
+  }
+
+  async recordAchievement(userId: string, achievementType: string, metadata: any = {}): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('user_achievements')
+        .insert({
+          user_id: userId,
+          achievement_type: achievementType,
+          metadata: metadata,
+          achieved_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.error('Error recording achievement:', error);
+      }
+    } catch (error) {
+      console.error('Failed to record achievement:', error);
+    }
+  }
+
+  async completeLesson(userId: string, lessonId: string, score?: number): Promise<void> {
+    try {
+      // Check if progress already exists
+      const { data: existingProgress } = await supabase
+        .from('user_lesson_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('lesson_id', lessonId)
+        .single();
+
+      if (existingProgress) {
+        // Update existing progress
+        const { error } = await supabase
+          .from('user_lesson_progress')
+          .update({
+            is_completed: true,
+            completion_date: new Date().toISOString(),
+            score: score || existingProgress.score,
+            attempts: existingProgress.attempts + 1,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', userId)
+          .eq('lesson_id', lessonId);
+
+        if (error) {
+          console.error('Error updating lesson progress:', error);
+        }
+      } else {
+        // Create new progress record
+        const { error } = await supabase
+          .from('user_lesson_progress')
+          .insert({
+            user_id: userId,
+            lesson_id: lessonId,
+            is_completed: true,
+            completion_date: new Date().toISOString(),
+            score: score || 100,
+            attempts: 1
+          });
+
+        if (error) {
+          console.error('Error creating lesson progress:', error);
+        }
+      }
+
+      // Get lesson details to award XP
+      const { data: lesson } = await supabase
+        .from('lessons')
+        .select('xp_reward')
+        .eq('id', lessonId)
+        .single();
+
+      if (lesson) {
+        await this.addXp(userId, lesson.xp_reward || 10);
+      }
+
+      // Record completion achievement
+      await this.recordAchievement(userId, 'lesson_completed', {
+        lessonId: lessonId,
+        score: score || 100
+      });
+
+    } catch (error) {
+      console.error('Failed to complete lesson:', error);
     }
   }
 
@@ -127,6 +223,11 @@ class UserProgressService {
     completedToday: number;
   }> {
     try {
+      // Get total lessons count
+      const { count: totalLessons } = await supabase
+        .from('lessons')
+        .select('*', { count: 'exact', head: true });
+
       const { data: progress, error } = await supabase
         .from('user_lesson_progress')
         .select('*')
@@ -134,7 +235,7 @@ class UserProgressService {
 
       if (error) {
         console.error('Error fetching lesson progress:', error);
-        return { totalLessons: 25, completedLessons: 0, completedToday: 0 };
+        return { totalLessons: totalLessons || 25, completedLessons: 0, completedToday: 0 };
       }
 
       const completed = progress?.filter(p => p.is_completed) || [];
@@ -144,7 +245,7 @@ class UserProgressService {
       ).length;
 
       return {
-        totalLessons: 25, // Static for now
+        totalLessons: totalLessons || 25,
         completedLessons: completed.length,
         completedToday
       };

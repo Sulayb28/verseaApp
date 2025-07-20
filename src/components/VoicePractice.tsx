@@ -10,12 +10,17 @@ import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { useToast } from "@/hooks/use-toast";
 
 interface VoicePracticeProps {
-  reference: string;
-  targetText: string;
-  onComplete: (accuracy: number) => void;
+  verses: any[];
+  religiousText: 'bible' | 'quran' | 'torah';
+  startIndex?: number;
+  onComplete?: (accuracy: number) => void;
 }
 
-export function VoicePractice({ reference, targetText, onComplete }: VoicePracticeProps) {
+export function VoicePractice({ verses, religiousText, startIndex = 0, onComplete }: VoicePracticeProps) {
+  const [currentVerseIndex, setCurrentVerseIndex] = useState(startIndex);
+  const currentVerse = verses[currentVerseIndex];
+  const reference = currentVerse?.reference || '';
+  const targetText = currentVerse?.text || '';
   const [transcribedText, setTranscribedText] = useState("");
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const { isRecording, isProcessing, startRecording, stopRecording, calculateAccuracy } = useSpeechRecognition();
