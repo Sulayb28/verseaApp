@@ -155,10 +155,19 @@ export default function Lesson() {
     setVoiceAccuracy(accuracy);
     setLessonProgress(100);
     
-    // Award XP based on performance
-    if (user && accuracy >= 70) {
-      const xpAwarded = Math.floor(lessonData.xpReward * (accuracy / 100));
-      await userProgressService.addXp(user.id, xpAwarded);
+    if (user && lessonId && accuracy >= 70) {
+      try {
+        await userProgressService.completeLesson(lessonId, lessonType || undefined);
+      } catch (error) {
+        console.error('Failed to record completion via RPC', error);
+        toast({
+          title: "Progress not saved",
+          description: "We couldn't sync your progress. Please try again.",
+          variant: "destructive",
+        });
+      }
+    } else if (!lessonId) {
+      console.warn('No lessonId available to sync completion via RPC');
     }
     
     setCurrentStep("complete");

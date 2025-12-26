@@ -151,7 +151,7 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-background">
       {/* Header */}
       <div className="bg-card shadow-gentle border-b">
-        <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 py-4 md:px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src={doveLogoUrl} alt="Versea AI" className="w-8 h-8" />
             <div>
@@ -174,9 +174,11 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 md:px-8 py-10 space-y-8">
         {/* Search Bar */}
-        <SearchBar placeholder="Search books, chapters, verses..." />
+        <div className="max-w-2xl">
+          <SearchBar placeholder="Search books, chapters, verses..." />
+        </div>
 
         {/* Welcome Message */}
         <div className="text-center space-y-2">
@@ -194,85 +196,88 @@ export default function Home() {
         </div>
 
         {/* Progress Overview */}
-        <VoyageProgress
-          currentLevel={userStats.currentLevel}
-          xp={userStats.xp}
-          xpToNext={userStats.xpToNext}
-          streak={userStats.streak}
-          totalLessons={userStats.totalLessons}
-          completedLessons={userStats.completedLessons}
-        />
+        <div className="grid gap-6 lg:grid-cols-[1.6fr,1fr]">
+          <VoyageProgress
+            currentLevel={userStats.currentLevel}
+            xp={userStats.xp}
+            xpToNext={userStats.xpToNext}
+            streak={userStats.streak}
+            totalLessons={userStats.totalLessons}
+            completedLessons={userStats.completedLessons}
+          />
 
-        {/* Daily Challenge */}
-        <div className="bg-gradient-peaceful rounded-xl p-4 shadow-peaceful text-center">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <Sparkles className="h-4 w-4 text-peace-foreground" />
-            <span className="text-sm font-medium text-peace-foreground">Today's Challenge</span>
-          </div>
-          <p className="text-peace-foreground font-medium mb-3">
-            Complete 3 lessons today to maintain your streak!
-          </p>
-          <div className="flex justify-center gap-4">
-            <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
-              Progress: {userStats.completedToday}/3 lessons
-            </Badge>
-            <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
-              {userStats.daysLoggedIn} days active
-            </Badge>
+          {/* Daily Challenge */}
+          <div className="bg-gradient-peaceful rounded-xl p-4 shadow-peaceful text-center h-full flex flex-col justify-center">
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <Sparkles className="h-4 w-4 text-peace-foreground" />
+              <span className="text-sm font-medium text-peace-foreground">Today's Challenge</span>
+            </div>
+            <p className="text-peace-foreground font-medium mb-3">
+              Complete 3 lessons today to maintain your streak!
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
+                Progress: {userStats.completedToday}/3 lessons
+              </Badge>
+              <Badge variant="secondary" className="bg-white/20 text-peace-foreground">
+                {userStats.daysLoggedIn} days active
+              </Badge>
+            </div>
           </div>
         </div>
 
-        {/* Suggested Learning */}
-        {suggestedLessons.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-foreground">Suggested Learning</h3>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => navigate(`/religious-text/${userReligiousText}`)}
-              >
-                View More
-              </Button>
-            </div>
-            
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {suggestedLessons.slice(0, 5).map((lesson) => (
-                <div key={lesson.id} className="flex-shrink-0 w-72">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Suggested Learning */}
+          {suggestedLessons.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-foreground">Suggested Learning</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate(`/religious-text/${userReligiousText}`)}
+                >
+                  View More
+                </Button>
+              </div>
+              
+              <div className="grid gap-3 md:grid-cols-2">
+                {suggestedLessons.slice(0, 4).map((lesson) => (
                   <LessonCard
+                    key={lesson.id}
                     {...lesson}
                     onStart={() => handleLessonStart(lesson.id)}
                   />
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Recent Learning */}
-        {recentLessons.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-foreground">Recent Learning</h3>
-              <Button variant="ghost" size="sm">
-                Continue All
-              </Button>
+          {/* Recent Learning */}
+          {recentLessons.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-foreground">Recent Learning</h3>
+                <Button variant="ghost" size="sm">
+                  Continue All
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                {recentLessons.slice(0, 4).map((lesson) => (
+                  <LessonCard
+                    key={lesson.id}
+                    {...lesson}
+                    onStart={() => handleLessonStart(lesson.id)}
+                  />
+                ))}
+              </div>
             </div>
-            
-            <div className="space-y-3">
-              {recentLessons.slice(0, 3).map((lesson) => (
-                <LessonCard
-                  key={lesson.id}
-                  {...lesson}
-                  onStart={() => handleLessonStart(lesson.id)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-4 pt-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
           <Button 
             variant="wisdom" 
             className="h-16 flex flex-col"

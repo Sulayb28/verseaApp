@@ -1,13 +1,7 @@
 // Scripture service for fetching verses from Supabase
 import { supabase } from "@/integrations/supabase/client";
-
-export interface VerseData {
-  reference: string;
-  text: string;
-  book: string;
-  chapter: number;
-  verse: number;
-}
+import { VerseData } from "./contentTypes";
+import { generateFillInBlank as generateFillInBlankExercise } from "./practiceRules";
 
 class ScriptureApiService {
   async getVerse(reference: string, religiousTextName?: 'bible' | 'quran' | 'torah'): Promise<VerseData> {
@@ -133,70 +127,11 @@ class ScriptureApiService {
     return fallbackVerses[reference] || fallbackVerses['John 3:16'];
   }
 
-  // Generate fill-in-the-blank questions
-  generateFillInBlank(verse: VerseData, difficulty: 'easy' | 'medium' | 'hard' = 'medium'): {
-    text: string;
-    blanks: Array<{ word: string; position: number }>;
-    options?: string[];
-  } {
-    const words = verse.text.split(/\s+/);
-    const wordCount = words.length;
-    
-    // Determine how many words to blank out based on difficulty
-    let blankCount: number;
-    switch (difficulty) {
-      case 'easy':
-        blankCount = Math.max(1, Math.floor(wordCount * 0.1)); // 10%
-        break;
-      case 'medium':
-        blankCount = Math.max(2, Math.floor(wordCount * 0.2)); // 20%
-        break;
-      case 'hard':
-        blankCount = Math.max(3, Math.floor(wordCount * 0.3)); // 30%
-        break;
-    }
-
-    // Select random positions to blank out (avoid very short words and punctuation)
-    const candidatePositions = words
-      .map((word, index) => ({ word: word.replace(/[.,!?;:]/g, ''), index }))
-      .filter(item => item.word.length > 3) // Only words longer than 3 characters
-      .map(item => item.index);
-
-    const selectedPositions = candidatePositions
-      .sort(() => 0.5 - Math.random())
-      .slice(0, Math.min(blankCount, candidatePositions.length));
-
-    const blanks = selectedPositions.map(pos => ({
-      word: words[pos].replace(/[.,!?;:]/g, ''),
-      position: pos
-    }));
-
-    // Create text with blanks
-    const textWithBlanks = words.map((word, index) => 
-      selectedPositions.includes(index) ? '____' : word
-    ).join(' ');
-
-    // Generate multiple choice options for easier difficulty
-    const options = difficulty === 'easy' ? this.generateMultipleChoiceOptions(blanks) : undefined;
-
-    return {
-      text: textWithBlanks,
-      blanks,
-      options
-    };
-  }
-
-  private generateMultipleChoiceOptions(blanks: Array<{ word: string; position: number }>): string[] {
-    const correctWords = blanks.map(blank => blank.word);
-    const commonWords = ['Lord', 'God', 'love', 'life', 'truth', 'light', 'way', 'word', 'spirit', 'heart'];
-    
-    // Add some incorrect options
-    const incorrectOptions = commonWords
-      .filter(word => !correctWords.includes(word))
-      .slice(0, Math.max(0, 6 - correctWords.length));
-
-    return [...correctWords, ...incorrectOptions].sort(() => 0.5 - Math.random());
+  // Generate fill-in-the-blank questions (delegated to practice rules)
+  generateFillInBlank(verse: VerseData, difficulty: 'easy' | 'medium' | 'hard' = 'medium') {
+    return generateFillInBlankExercise(verse, difficulty);
   }
 }
 
 export const scriptureApi = new ScriptureApiService();
+export type { VerseData };

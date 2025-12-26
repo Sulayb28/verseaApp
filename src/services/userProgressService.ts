@@ -9,6 +9,16 @@ interface UserProgress {
   lastPracticeDate?: string;
 }
 
+interface CompleteLessonResult {
+  lesson_id: string;
+  xp_awarded: number;
+  total_xp: number;
+  level: number;
+  streak_count: number;
+  attempts: number;
+  completion_date: string;
+}
+
 class UserProgressService {
   async getUserProgress(userId: string): Promise<UserProgress> {
     try {
@@ -37,183 +47,38 @@ class UserProgressService {
     }
   }
 
-  async updateUserProgress(userId: string, updates: Partial<UserProgress>): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          level: updates.level,
-          total_xp: updates.totalXp,
-          streak_count: updates.streakCount,
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', userId);
-
-      if (error) {
-        console.error('Error updating user progress:', error);
-      }
-    } catch (error) {
-      console.error('Failed to update user progress:', error);
-    }
-  }
-
   async updateDailyLogin(userId: string): Promise<{ streakCount: number; isNewStreak: boolean }> {
     try {
+      // Rely on server-side logic (e.g., RPCs) to manage streaks.
       const currentProgress = await this.getUserProgress(userId);
-      const today = new Date().toDateString();
-      const lastLogin = currentProgress.lastLoginDate ? new Date(currentProgress.lastLoginDate).toDateString() : null;
-      
-      let newStreakCount = currentProgress.streakCount;
-      let isNewStreak = false;
-
-      if (lastLogin !== today) {
-        // Check if it's consecutive day
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toDateString();
-
-        if (lastLogin === yesterdayStr) {
-          // Consecutive login - increment streak
-          newStreakCount += 1;
-          isNewStreak = true;
-        } else if (lastLogin && lastLogin !== yesterdayStr) {
-          // Missed a day - reset streak
-          newStreakCount = 1;
-          isNewStreak = true;
-        } else if (!lastLogin) {
-          // First login
-          newStreakCount = 1;
-          isNewStreak = true;
-        }
-
-        await this.updateUserProgress(userId, {
-          ...currentProgress,
-          streakCount: newStreakCount
-        });
-      }
-
-      return { streakCount: newStreakCount, isNewStreak };
+      return { streakCount: currentProgress.streakCount, isNewStreak: false };
     } catch (error) {
       console.error('Failed to update daily login:', error);
       return { streakCount: 0, isNewStreak: false };
     }
   }
 
-  async addXp(userId: string, xpAmount: number): Promise<UserProgress> {
+  async completeLesson(lessonId: string, practiceType?: string): Promise<CompleteLessonResult | null> {
     try {
-      const currentProgress = await this.getUserProgress(userId);
-      const newTotalXp = currentProgress.totalXp + xpAmount;
-      
-      // Calculate level based on XP (every 100 XP = 1 level)
-      const newLevel = Math.floor(newTotalXp / 100) + 1;
-
-      const updatedProgress = {
-        ...currentProgress,
-        totalXp: newTotalXp,
-        level: newLevel
-      };
-
-      await this.updateUserProgress(userId, updatedProgress);
-      
-      // Record achievement if level up occurred
-      if (newLevel > currentProgress.level) {
-        await this.recordAchievement(userId, 'level_up', {
-          previousLevel: currentProgress.level,
-          newLevel: newLevel,
-          totalXp: newTotalXp
-        });
-      }
-      
-      return updatedProgress;
-    } catch (error) {
-      console.error('Failed to add XP:', error);
-      return { level: 1, totalXp: 0, streakCount: 0 };
-    }
-  }
-
-  async recordAchievement(userId: string, achievementType: string, metadata: any = {}): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('user_achievements')
-        .insert({
-          user_id: userId,
-          achievement_type: achievementType,
-          metadata: metadata,
-          achieved_at: new Date().toISOString()
-        });
-
-      if (error) {
-        console.error('Error recording achievement:', error);
-      }
-    } catch (error) {
-      console.error('Failed to record achievement:', error);
-    }
-  }
-
-  async completeLesson(userId: string, lessonId: string, score?: number): Promise<void> {
-    try {
-      // Check if progress already exists
-      const { data: existingProgress } = await supabase
-        .from('user_lesson_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('lesson_id', lessonId)
-        .single();
-
-      if (existingProgress) {
-        // Update existing progress
-        const { error } = await supabase
-          .from('user_lesson_progress')
-          .update({
-            is_completed: true,
-            completion_date: new Date().toISOString(),
-            score: score || existingProgress.score,
-            attempts: existingProgress.attempts + 1,
-            updated_at: new Date().toISOString()
-          })
-          .eq('user_id', userId)
-          .eq('lesson_id', lessonId);
-
-        if (error) {
-          console.error('Error updating lesson progress:', error);
-        }
-      } else {
-        // Create new progress record
-        const { error } = await supabase
-          .from('user_lesson_progress')
-          .insert({
-            user_id: userId,
-            lesson_id: lessonId,
-            is_completed: true,
-            completion_date: new Date().toISOString(),
-            score: score || 100,
-            attempts: 1
-          });
-
-        if (error) {
-          console.error('Error creating lesson progress:', error);
-        }
-      }
-
-      // Get lesson details to award XP
-      const { data: lesson } = await supabase
-        .from('lessons')
-        .select('xp_reward')
-        .eq('id', lessonId)
-        .single();
-
-      if (lesson) {
-        await this.addXp(userId, lesson.xp_reward || 10);
-      }
-
-      // Record completion achievement
-      await this.recordAchievement(userId, 'lesson_completed', {
-        lessonId: lessonId,
-        score: score || 100
+      const { data, error } = await supabase.rpc('complete_lesson', {
+        p_lesson_id: lessonId,
+        p_practice_type: practiceType || null
       });
 
+      if (error) {
+        console.error('Error completing lesson via RPC:', error);
+        return null;
+      }
+
+      if (!data || data.length === 0) {
+        console.warn('No progression data returned from complete_lesson RPC');
+        return null;
+      }
+
+      return data[0] as CompleteLessonResult;
     } catch (error) {
-      console.error('Failed to complete lesson:', error);
+      console.error('Failed to complete lesson via RPC:', error);
+      return null;
     }
   }
 
